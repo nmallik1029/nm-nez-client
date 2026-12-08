@@ -85,6 +85,7 @@ export function eventToKeybind(event: KeyInput): Keybind | null {
 export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
   toggleSettings: 'Open client settings',
   findMatch: 'Find match',
+  rankedRequeue: 'Ranked requeue',
   togglePerfHud: 'Toggle frame-time HUD',
   screenshot: 'Screenshot',
   reload: 'Reload page',
@@ -98,6 +99,7 @@ export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
 export const HOTKEY_ORDER: readonly HotkeyAction[] = [
   'toggleSettings',
   'findMatch',
+  'rankedRequeue',
   'togglePerfHud',
   'screenshot',
   'copyGameLink',

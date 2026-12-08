@@ -608,6 +608,23 @@ async function runMainAction(action: HotkeyAction, contents: WebContents): Promi
       void win?.loadURL(text);
       return;
     }
+    case 'rankedRequeue': {
+      // Main owns the queue, so this works from anywhere, mid-match included,
+      // without opening anything over the game.
+      const status = rankedQueue.current.status;
+      if (status === 'queued' || status === 'connecting') {
+        contents.send(IPC.toast, 'Already in the ranked queue');
+        return;
+      }
+      const ranked = config.get('ranked');
+      rankedQueue.start(rankedToken, ranked.maps, ranked.regions);
+      const after = rankedQueue.current;
+      contents.send(
+        IPC.toast,
+        after.status === 'error' ? 'Could not start the ranked queue' : 'Ranked queue started',
+      );
+      return;
+    }
     // Renderer-owned, handled before we get here.
     case 'toggleSettings':
     case 'togglePerfHud':

@@ -85,8 +85,10 @@ instead of failing with a confusing error. Restart the client to switch again.
 ### Customisation
 
 - **Resource swapper.** Drop files in `swap/` to replace textures, sounds and models.
-  Either an exact path (`swap/textures/wall.png`) or a bare filename that matches any
-  asset with that name.
+  Either an exact path (`swap/textures/wall.png`) or a bare filename at the top of
+  `swap/` that matches any asset with that name. A file in a subfolder only replaces
+  that exact path. Or upload them from **QoL Features → Textures**, which files a
+  skin's model, texture and icon into `models/<item>/` and `textures/<item>/` for you.
 - **CSS themes.** Any `.css` in `swap/themes/`. Edit one in a text editor and it lands in
   the game when you save; the folder is watched.
 

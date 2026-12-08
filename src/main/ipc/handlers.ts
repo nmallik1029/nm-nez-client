@@ -10,6 +10,7 @@ import {
   type Capabilities,
   type OpenableFolder,
   type ScanResult,
+  type SwapSaveResult,
   type Userscript,
   type UserscriptSaveResult,
 } from '../../shared/ipc';
@@ -41,6 +42,12 @@ import { SOUNDPACK_CATALOG, soundpackStatus } from '../soundpacks';
 import { isPackId } from '../../shared/killstreak';
 import { loadThemes } from '../themes';
 import * as clip from '../clipboard';
+import {
+  listSwapFiles,
+  removeSwapFile,
+  saveSwapFile,
+  type SwapSaveProblem,
+} from '../swapper/files';
 import type { ConfigStore } from '../config/store';
 import { hotkeyLock } from '../hotkey-lock';
 import { killPackDirs, type AppPaths } from '../paths';
@@ -313,6 +320,27 @@ export function registerHandlers(deps: HandlerDeps): IpcRegistry {
 
   registry.handle(IPC.swapperRescan, () => deps.rescanSwap());
 
+  registry.handle(IPC.swapperList, () => listSwapFiles(paths.swap));
+
+  registry.handle(IPC.swapperAdd, (_e, name: unknown, data: unknown): SwapSaveResult => {
+    // Uint8Array survives structured clone as itself; anything else is not a file.
+    if (typeof name !== 'string' || !(data instanceof Uint8Array)) {
+      return { ok: false, problem: 'That is not a file', files: listSwapFiles(paths.swap) };
+    }
+    const problem = saveSwapFile(paths.swap, name, data);
+    if (problem === 'ok') deps.rescanSwap();
+    return {
+      ok: problem === 'ok',
+      problem: swapSaveMessage(problem, name),
+      files: listSwapFiles(paths.swap),
+    };
+  });
+
+  registry.handle(IPC.swapperRemove, (_e, name: unknown) => {
+    if (typeof name === 'string' && removeSwapFile(paths.swap, name)) deps.rescanSwap();
+    return listSwapFiles(paths.swap);
+  });
+
   registry.handle(IPC.matchmakerScan, async (): Promise<ScanResult> => {
     // Pings run alongside the list rather than after. They're cached for a
     // minute, so most scans settle as fast as the list on its own.
@@ -462,6 +490,21 @@ function saveMessage(problem: SaveProblem, name: string): string {
       return `"${name}" is too big to run as a userscript`;
     case 'write':
       return `Could not write "${name}" to the scripts folder`;
+  }
+}
+
+function swapSaveMessage(problem: SwapSaveProblem, name: string): string {
+  switch (problem) {
+    case 'ok':
+      return '';
+    case 'name':
+      return `"${name}" is not a name the swapper can use`;
+    case 'type':
+      return `"${name}" is not an image, sound or model the game loads`;
+    case 'size':
+      return `"${name}" is empty or too big (25MB limit)`;
+    case 'write':
+      return `Could not write "${name}" to the swap folder`;
   }
 }
 

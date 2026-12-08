@@ -61,15 +61,16 @@ function buildButton(template: Element | null): HTMLElement {
   const button = document.createElement('button');
   button.id = BUTTON_ID;
   if (template) button.className = template.className;
-  button.title = 'Ranked queue. Keeps queueing through a reload or a server change';
+  button.title = 'Ranked queue in its own window. Shift+click for the in-game panel';
   button.textContent = 'QUEUE';
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    // Shift opens the old separate window, which is still the right answer
-    // for queueing with the game itself closed.
-    if (event.shiftKey) ipcRenderer.send(IPC.rankedOpen);
-    else toggleRankedPanel();
+    // The popup window is the default: it stays reachable from inside a
+    // ranked match, where this footer only offers REJOIN, so requeueing
+    // never means backing out to the menu. Shift keeps the in-page panel.
+    if (event.shiftKey) toggleRankedPanel();
+    else ipcRenderer.send(IPC.rankedOpen);
   });
   return button;
 }

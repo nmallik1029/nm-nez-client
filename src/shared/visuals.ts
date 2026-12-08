@@ -102,6 +102,18 @@ export interface OwnNameConfig {
   readonly alias: string;
 }
 
+/**
+ * Your picture on the in-game player card, bottom left.
+ *
+ * Kept as the image's own bytes, like a dropped crosshair, so it cannot stop
+ * resolving the way a hosted link does.
+ */
+export interface PlayerIconConfig {
+  readonly on: boolean;
+  /** A data URL, or '' for none. */
+  readonly image: string;
+}
+
 /** Longest name the alias field takes. Krunker's own names are shorter. */
 export const OWN_ALIAS_MAX = 24;
 
@@ -152,6 +164,7 @@ export interface SoundpacksConfig {
 export interface VisualsConfig {
   readonly sky: SkyConfig;
   readonly ownName: OwnNameConfig;
+  readonly playerIcon: PlayerIconConfig;
   readonly crosshair: CrosshairConfig;
   readonly hitmarker: HitmarkerConfig;
   /** Valorant's tab: kill streak announcers. */
@@ -258,6 +271,7 @@ export function normaliseVisuals(value: unknown): VisualsConfig {
   const raw = (value ?? {}) as Partial<VisualsConfig>;
   const sky = (raw.sky ?? {}) as Partial<SkyConfig>;
   const ownName = (raw.ownName ?? {}) as Partial<OwnNameConfig>;
+  const playerIcon = (raw.playerIcon ?? {}) as Partial<PlayerIconConfig>;
   const crosshair = (raw.crosshair ?? {}) as Partial<CrosshairConfig>;
   const hitmarker = (raw.hitmarker ?? {}) as Partial<HitmarkerConfig>;
   const killStreak = (raw.killStreak ?? {}) as Partial<KillStreakConfig>;
@@ -278,6 +292,10 @@ export function normaliseVisuals(value: unknown): VisualsConfig {
       color: color(ownName.color, DEFAULT_VISUALS.ownName.color),
       bold: ownName.bold === true,
       alias: normaliseAlias(ownName.alias),
+    },
+    playerIcon: {
+      on: playerIcon.on === true,
+      image: image(playerIcon.image),
     },
     crosshair: {
       on: crosshair.on === true,
@@ -371,6 +389,7 @@ function normaliseVariants(value: unknown): Record<string, number> {
 export const DEFAULT_VISUALS: VisualsConfig = {
   sky: { on: false, color: SKY_START_COLOR },
   ownName: { on: false, color: OWN_NAME_START_COLOR, bold: false, alias: '' },
+  playerIcon: { on: false, image: '' },
   crosshair: {
     on: false,
     image: '',

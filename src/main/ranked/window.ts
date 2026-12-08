@@ -175,7 +175,8 @@ html,body{height:100%;overflow:hidden;-webkit-user-select:none;
       go.textContent = 'START QUEUE';
       $('timer').textContent = '00:00:00';
     } else if (s.status === 'matched') {
-      go.textContent = 'START QUEUE';
+      // One press back into the queue, straight from the match you just got.
+      go.textContent = 'REQUEUE';
       msg.className = 'good';
       msg.textContent = 'MATCH FOUND: ' + s.mapLabel + ' · ' + s.regionLabel;
       $('timer').textContent = '00:00:00';

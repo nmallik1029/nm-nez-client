@@ -15,18 +15,24 @@ const files = (...pairs: [string, string][]): SwapFile[] =>
   pairs.map(([relative, absolute]) => ({ relative, absolute }));
 
 describe('buildSwapIndex', () => {
-  it('indexes by full path and by basename', () => {
-    const index = buildSwapIndex(files(['textures/wall.png', '/abs/wall.png']));
-    expect(index.byPath.get('textures/wall.png')).toBe('/abs/wall.png');
-    expect(index.byName.get('wall.png')).toBe('/abs/wall.png');
-    expect(index.size).toBe(1);
+  it('indexes root files by basename, nested ones by path only', () => {
+    const index = buildSwapIndex(
+      files(['textures/wall.png', '/abs/textures/wall.png'], ['lone.png', '/abs/lone.png']),
+    );
+    expect(index.byPath.get('textures/wall.png')).toBe('/abs/textures/wall.png');
+    expect(index.byName.get('wall.png')).toBeUndefined();
+    expect(index.byName.get('lone.png')).toBe('/abs/lone.png');
+    expect(index.size).toBe(2);
   });
 
-  it('resolves basename collisions deterministically, not by scan order', () => {
-    const forward = buildSwapIndex(files(['a/x.png', '/abs/a.png'], ['b/x.png', '/abs/b.png']));
-    const reverse = buildSwapIndex(files(['b/x.png', '/abs/b.png'], ['a/x.png', '/abs/a.png']));
-    expect(forward.byName.get('x.png')).toBe(reverse.byName.get('x.png'));
-    expect(forward.byName.get('x.png')).toBe('/abs/a.png');
+  it('keeps an item icon from answering for every icon of that name', () => {
+    const index = buildSwapIndex(files(['textures/melee/icon_0.png', '/abs/melee-icon.png']));
+    expect(
+      resolveSwapUrl('https://assets.krunker.io/textures/classes/icon_0.png', index, toUrl),
+    ).toBeNull();
+    expect(
+      resolveSwapUrl('https://assets.krunker.io/textures/melee/icon_0.png', index, toUrl),
+    ).toBe('swap:///abs/melee-icon.png');
   });
 });
 

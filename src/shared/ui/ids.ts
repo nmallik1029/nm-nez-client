@@ -126,6 +126,8 @@ export const STYLE_IDS = {
   killStreak: 'nm-killstreak-css',
   deathStats: 'nm-death-stats-css',
   hitmarker: 'kc-hitmarker-css',
+  /** Your own picture over the one on the in-game player card, bottom left. */
+  playerIcon: 'nm-player-icon-css',
 } as const;
 
 /**

@@ -5,6 +5,7 @@ import type { PanelView, TabContext } from './context';
 import { crosshairEditor } from './crosshair-editor';
 import { hitmarkerEditor } from './hitmarker-editor';
 import { ownNameEditor } from './own-name-editor';
+import { playerIconEditor } from './player-icon-editor';
 import { soundpacksEditor, toggleSoundpacks } from './soundpacks-editor';
 import { featureRow } from './row';
 import { showToast } from '../toast';
@@ -135,6 +136,17 @@ export function renderBuiltIn(body: HTMLElement, ctx: TabContext): void {
       toggle: () =>
         ctx.deps.patchVisuals({ ownName: { ...visuals.ownName, on: !visuals.ownName.on } }),
       editor: ownNameEditor,
+    }),
+    openable({
+      icon: 'account_circle',
+      name: 'Player picture',
+      sub: 'Your own picture on the player card in the bottom left of the screen in a match. Edit to upload one.',
+      on: visuals.playerIcon.on,
+      toggle: () =>
+        ctx.deps.patchVisuals({
+          playerIcon: { ...visuals.playerIcon, on: !visuals.playerIcon.on },
+        }),
+      editor: playerIconEditor,
     }),
   );
 

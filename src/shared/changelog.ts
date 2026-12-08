@@ -16,6 +16,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.2.3',
+    date: '2026-12-08',
+    changes: [
+      { kind: 'added', text: "Ranked queue opens in its own popup window, so you can reach it from inside a ranked match. It shows REQUEUE after a match is found. Shift+click QUEUE for the old in-game panel." },
+      { kind: 'added', text: "Ranked requeue hotkey (F7 by default, rebindable): starts the queue again from anywhere, mid-match included." },
+      { kind: 'added', text: "Textures tab in QoL Features: drop a skin's model, texture and icon and they are filed into the right folders for you. Replace map textures, and see or delete everything you have swapped, without opening the game files." },
+      { kind: 'added', text: "Player picture in QoL Features: put your own image on the player card in the bottom left during a match." },
+      { kind: 'fixed', text: "A swapped skin's icon could show up as your class picture in the bottom left (and anywhere else using a file with the same name). Files in swap subfolders now only replace that exact game file." },
+    ],
+  },
+  {
     version: '0.2.2',
     date: '2026-11-05',
     changes: [

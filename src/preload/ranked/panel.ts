@@ -260,7 +260,12 @@ function paintPanel(): void {
   panel.querySelector('.regions')?.classList.toggle('locked', box_locked(view));
 
   if (button) {
-    button.textContent = queued || view.status === 'connecting' ? 'Leave Queue' : 'Start Queue';
+    button.textContent =
+      queued || view.status === 'connecting'
+        ? 'Leave Queue'
+        : view.status === 'matched'
+          ? 'Requeue'
+          : 'Start Queue';
     button.classList.toggle('live', queued);
     button.disabled = cooling;
   }

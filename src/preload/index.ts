@@ -37,6 +37,7 @@ import { setAccuracyCounter, setAccuracyPlacement } from './hud/accuracy';
 import { setHardpointCounter } from './hud/hardpoint-counter';
 import { installBadges } from './badges';
 import { installNameHighlights, repaintBoards, setOwnName } from './name-highlights';
+import { setPlayerIcon } from './look/player-icon';
 import { installProtocolHost } from './protocol/host';
 import { installQol } from './qol/panel';
 import { installSettingsLibrary, openSettingsLibrary } from './qol/settings-library';
@@ -214,6 +215,7 @@ async function bootstrap(): Promise<void> {
 
     // Before the first pass, so your name is right on the first board drawn.
     setOwnName(cfg.visuals.ownName);
+    setPlayerIcon(cfg.visuals.playerIcon);
     installNameHighlights();
 
     // The badge pictures come from main, so they land after that first pass
@@ -427,6 +429,10 @@ function patchVisuals(cfg: AppConfig, partial: Partial<VisualsConfig>): void {
   if (partial.ownName) {
     setOwnName(next.ownName);
     dirtyVisuals.ownName = next.ownName;
+  }
+  if (partial.playerIcon) {
+    setPlayerIcon(next.playerIcon);
+    dirtyVisuals.playerIcon = next.playerIcon;
   }
   if (partial.crosshair) {
     setCrosshair(next.crosshair);

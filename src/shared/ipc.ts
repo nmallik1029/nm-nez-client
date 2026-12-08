@@ -30,6 +30,15 @@ export const IPC = {
   themesGet: 'themes:get',
   /** Renderer -> main. Re-scan the swap folder; returns the new file count. */
   swapperRescan: 'swapper:rescan',
+  /** Renderer -> main. What is in the swap folder, as `SwapEntry[]`. */
+  swapperList: 'swapper:list',
+  /**
+   * Renderer -> main. Write an uploaded file into the swap folder, then
+   * rescan. Args: path (bare name or game path), bytes. Returns `SwapSaveResult`.
+   */
+  swapperAdd: 'swapper:add',
+  /** Renderer -> main. Delete one swap file and rescan; returns `SwapEntry[]`. */
+  swapperRemove: 'swapper:remove',
   /** Renderer -> main. Live lobby list plus per-region latency. */
   matchmakerScan: 'matchmaker:scan',
 
@@ -233,6 +242,22 @@ export interface UserscriptSaveResult {
   readonly problem: string;
   /** The folder afterwards, whether or not anything changed. */
   readonly scripts: readonly UserscriptInfo[];
+}
+
+/** One file in the swap folder, as the QoL panel lists them. */
+export interface SwapEntry {
+  /** Path from the swap root, POSIX-separated and lowercased. */
+  readonly path: string;
+  readonly bytes: number;
+  /** A data URL of the file for a thumbnail, when it is a small enough image. */
+  readonly preview?: string;
+}
+
+export interface SwapSaveResult {
+  readonly ok: boolean;
+  /** Why not, ready to read. Empty when it worked. */
+  readonly problem: string;
+  readonly files: readonly SwapEntry[];
 }
 
 export interface ThemeFile {

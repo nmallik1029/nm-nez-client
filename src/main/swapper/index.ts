@@ -5,9 +5,12 @@ import { join, posix, sep } from 'node:path';
  * Resource swapper: serve a local file in place of a game asset.
  *
  * Two ways to match. An exact path (`swap/textures/wall.png` for
- * `/textures/wall.png`) is unambiguous and always wins. A bare filename
- * (`swap/wall.png`) matches any asset with that basename, which is what people
- * mean when they drop one texture in, but it can obviously collide. Collisions
+ * `/textures/wall.png`) is unambiguous and always wins. A bare filename at
+ * the root (`swap/wall.png`) matches any asset with that basename, which is
+ * what people mean when they drop one texture in, but it can obviously
+ * collide. A file in a subfolder only ever matches its exact path: item
+ * folders reuse names (every item type has an icon_0.png), so a basename
+ * match from inside one lands on the wrong asset. Collisions
  * go to the alphabetically first path rather than whatever the directory scan
  * happened to hit last.
  *
@@ -61,8 +64,13 @@ export function buildSwapIndex(files: readonly SwapFile[]): SwapIndex {
     if (byPath.has(file.relative)) continue;
     byPath.set(file.relative, file.absolute);
 
-    const name = posix.basename(file.relative);
-    // First writer wins, i.e. the shallowest alphabetically-first path.
+    // Only a file at the root answers by bare name. One filed under a
+    // mirrored path names one asset, and letting it also answer for its
+    // basename is how a knife's textures/melee/icon_0.png turned up as every
+    // other icon_0.png the game loads, the class icon in the corner included.
+    if (file.relative.includes('/')) continue;
+    const name = file.relative;
+    // First writer wins, i.e. the alphabetically-first path.
     if (!byName.has(name)) byName.set(name, file.absolute);
   }
 

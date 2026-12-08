@@ -4,16 +4,19 @@ import { installMenuItem } from '../menu-item';
 import { defineStyle } from '../style';
 import { renderBuiltIn } from './built-in';
 import type { PanelView, QolDeps, TabContext } from './context';
+import { renderTextures } from './textures';
 import { renderUserscripts } from './userscripts';
 
 /**
  * QoL Features: a row at the bottom of Krunker's left menu, and the panel it
  * opens.
  *
- * Two tabs. Built-in is ours, the things the client can do that Krunker
+ * Three tabs. Built-in is ours, the things the client can do that Krunker
  * cannot, and it is first and open by default: it is what most people came to
  * this panel for. Userscripts is your own `.js` files, which you drop straight
- * onto the panel rather than going and finding a folder.
+ * onto the panel rather than going and finding a folder. Textures is the
+ * resource swapper the same way: skins and textures uploaded here instead of
+ * copied into the swap folder by hand.
  *
  * One panel rather than a window per feature, which is the whole point of
  * collecting them: every one of these is a switch somebody flips once and
@@ -59,6 +62,7 @@ const QOL: PanelSpec = {
   title: 'QOL FEATURES',
   tabs: [
     { id: 'builtin', label: 'Built-in', render: renderBuiltIn },
+    { id: 'textures', label: 'Textures', render: renderTextures },
     { id: 'userscripts', label: 'Userscripts', render: renderUserscripts },
   ],
 };

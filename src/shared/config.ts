@@ -67,7 +67,8 @@ export type HotkeyAction =
   | 'screenshot'
   | 'copyGameLink'
   | 'joinFromClipboard'
-  | 'findMatch';
+  | 'findMatch'
+  | 'rankedRequeue';
 
 export type HotkeyConfig = Record<HotkeyAction, Keybind>;
 
@@ -337,6 +338,7 @@ export const DEFAULT_HOTKEYS: HotkeyConfig = {
   toggleDevTools: bind('F12'),
   toggleSettings: bind('F1'),
   findMatch: bind('F6'),
+  rankedRequeue: bind('F7'),
   togglePerfHud: bind('F10'),
   screenshot: bind('F9'),
   copyGameLink: bind('l', { ctrl: true }),

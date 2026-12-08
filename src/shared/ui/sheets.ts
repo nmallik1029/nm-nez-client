@@ -494,6 +494,65 @@ const qolPanel = `
   color:var(--nm-ok-text-hi)}
 #${UI_IDS.qolPanel} .drop .big{display:block;font-size:var(--nm-fs-2xl)}
 #${UI_IDS.qolPanel} .drop .small{display:block;margin-top:4px;font-size:var(--nm-fs-xs)}
+/* A name typed for the next drop, in the Textures tab. */
+#${UI_IDS.qolPanel} .drop-name{display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;
+  padding:7px 9px;font-family:inherit;font-size:var(--nm-fs-md);
+  background:var(--nm-game-input-bg);color:var(--nm-game-text);
+  border:var(--nm-bw-thick) solid var(--nm-game-border);outline:none}
+#${UI_IDS.qolPanel} .drop-name:focus{border-color:var(--nm-game-input-focus)}
+
+/* ---- the Textures tab ---- */
+/* The swapper switch and the folder, one line across the top. */
+#${UI_IDS.qolPanel} .tx-head{display:flex;align-items:center;gap:var(--nm-gap-sm);margin-bottom:var(--nm-gap)}
+#${UI_IDS.qolPanel} .tx-head-txt{flex:1;min-width:0;font-size:var(--nm-fs-2xl)}
+#${UI_IDS.qolPanel} .tx-head-txt.off{color:var(--nm-warn)}
+/* One big target. Everything else on the tab is what came out of it. */
+#${UI_IDS.qolPanel} .tx-drop{margin-bottom:6px;padding:26px 14px}
+#${UI_IDS.qolPanel} .tx-drop .tx-drop-ico{display:block;margin-bottom:6px;font-size:var(--nm-fs-8xl)}
+#${UI_IDS.qolPanel} .tx-more{padding:4px 8px;border:0;background:none;color:var(--nm-game-text-faint);
+  font-size:var(--nm-fs-xs)}
+#${UI_IDS.qolPanel} .tx-more:hover{background:none;color:var(--nm-game-text)}
+#${UI_IDS.qolPanel} .tx-adv{padding:6px 0 2px}
+#${UI_IDS.qolPanel} .tx-adv[hidden]{display:none}
+#${UI_IDS.qolPanel} .tx-blank{padding:14px 0;text-align:center;color:var(--nm-game-text-faint);
+  font-size:var(--nm-fs-md)}
+
+/* Skins: a card each, two to a row. */
+#${UI_IDS.qolPanel} .tx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--nm-gap-sm)}
+#${UI_IDS.qolPanel} .tx-card{display:flex;align-items:center;gap:var(--nm-gap);padding:var(--nm-gap-sm);
+  background:var(--nm-game-row-bg);border:var(--nm-bw-thick) solid var(--nm-game-border)}
+#${UI_IDS.qolPanel} .tx-thumb{flex:none;width:48px;height:48px;object-fit:contain;
+  background:var(--nm-game-input-bg);border:var(--nm-bw) solid var(--nm-game-border)}
+#${UI_IDS.qolPanel} .tx-thumb-ico{display:flex;align-items:center;justify-content:center;
+  font-size:var(--nm-fs-7xl);color:var(--nm-accent)}
+#${UI_IDS.qolPanel} .tx-card-txt{flex:1;min-width:0}
+#${UI_IDS.qolPanel} .tx-card-nm{font-size:var(--nm-fs-2xl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#${UI_IDS.qolPanel} .tx-parts{display:flex;gap:4px;margin-top:5px}
+#${UI_IDS.qolPanel} .tx-chip{padding:1px 6px;font-size:var(--nm-fs-2xs);color:var(--nm-game-text-faint);
+  border:var(--nm-bw) solid var(--nm-game-border)}
+#${UI_IDS.qolPanel} .tx-chip.have{color:var(--nm-ok);border-color:var(--nm-ok-border);background:var(--nm-ok-bg)}
+
+/* Map textures: the game's own tile, or yours, to click on. */
+#${UI_IDS.qolPanel} .tx-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--nm-gap-sm)}
+#${UI_IDS.qolPanel} .tx-tile{position:relative;cursor:pointer;padding:6px;text-align:center;
+  background:var(--nm-game-row-bg);border:var(--nm-bw-thick) solid var(--nm-game-border);
+  transition:border-color var(--nm-fast)}
+#${UI_IDS.qolPanel} .tx-tile:hover{border-color:var(--nm-game-input-focus)}
+#${UI_IDS.qolPanel} .tx-tile.swapped{border-color:var(--nm-ok-border)}
+#${UI_IDS.qolPanel} .tx-tile-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;image-rendering:pixelated}
+#${UI_IDS.qolPanel} .tx-tile-nm{margin-top:5px;font-size:var(--nm-fs-md)}
+#${UI_IDS.qolPanel} .tx-tile.swapped .tx-tile-nm{color:var(--nm-ok)}
+#${UI_IDS.qolPanel} .tx-tile .tx-tile-del{position:absolute;top:4px;right:4px;padding:2px 6px;font-size:var(--nm-fs-2xs)}
+
+/* Everything else: one thin line a file. */
+#${UI_IDS.qolPanel} .tx-list{display:flex;flex-direction:column;gap:4px}
+#${UI_IDS.qolPanel} .tx-line{display:flex;align-items:center;gap:var(--nm-gap-sm);padding:5px 8px;
+  background:var(--nm-game-row-bg);border:var(--nm-bw) solid var(--nm-game-border)}
+#${UI_IDS.qolPanel} .tx-line-ico{font-size:var(--nm-fs-2xl);color:var(--nm-game-text-dim)}
+#${UI_IDS.qolPanel} .tx-line-nm{flex:1;min-width:0;font-size:var(--nm-fs-md);overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+#${UI_IDS.qolPanel} .tx-line-sz{font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint)}
+#${UI_IDS.qolPanel} .tx-line .del{padding:2px 8px}
 
 /* ---- the rest of the body ---- */
 #${UI_IDS.qolPanel} .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
