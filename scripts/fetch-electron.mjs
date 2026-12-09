@@ -134,6 +134,12 @@ async function main() {
   // The archive has the contents of dist/ at its root, so it unpacks straight
   // over the stock tree. Anything not in the archive is a stock file the patch
   // doesn't touch and has to stay put.
+  //
+  // On a fresh install there may be no stock tree at all: the electron package
+  // no longer downloads its binary at install time, so dist/ doesn't exist and
+  // tar refuses to chdir into it. The archive is a complete build, so creating
+  // the folder and unpacking into it is enough.
+  await mkdir(DIST_DIR, { recursive: true });
   extract(cachedZip, DIST_DIR);
 
   // Tells the electron package where its binary is, so its own postinstall
