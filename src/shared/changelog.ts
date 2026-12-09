@@ -16,7 +16,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    version: '0.2.3',
+    version: '0.2.4',
     date: '2026-12-08',
     changes: [
       { kind: 'added', text: "Ranked queue opens in its own popup window, so you can reach it from inside a ranked match. It shows REQUEUE after a match is found. Shift+click QUEUE for the old in-game panel." },
