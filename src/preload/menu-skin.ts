@@ -110,6 +110,44 @@ let enabled = false;
 let observer: MutationObserver | null = null;
 
 /**
+ * The left menu list folds up under the wordmark, and starts folded.
+ *
+ * Open, it runs from the top of the screen to just above chat, and chat is
+ * fitted into whatever room is left (see chat-place.ts), so a long list meant
+ * a squashed chat. Folded, chat gets its normal height and the wordmark is
+ * one click from the full list. Remembered between sessions.
+ */
+const NAV_COLLAPSED_CLASS = 'kc-nav-collapsed';
+const NAV_COLLAPSED_KEY = 'nmnz.menuNavCollapsed';
+
+function navCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(NAV_COLLAPSED_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function setNavCollapsed(collapsed: boolean): void {
+  try {
+    window.localStorage.setItem(NAV_COLLAPSED_KEY, collapsed ? '1' : '0');
+  } catch {
+    // Storage unavailable: it still toggles, it just won't be remembered.
+  }
+  syncNavCollapsed();
+}
+
+function syncNavCollapsed(): void {
+  const nav = document.getElementById(NAV_ID);
+  if (!nav) return;
+  const collapsed = enabled && navCollapsed();
+  if (nav.classList.contains(NAV_COLLAPSED_CLASS) !== collapsed) {
+    nav.classList.toggle(NAV_COLLAPSED_CLASS, collapsed);
+  }
+  document.getElementById(MARK_ID)?.setAttribute('aria-expanded', String(!collapsed));
+}
+
+/**
  * Take out the backdrop this skin used to draw.
  *
  * It was three gradients down the top, left and bottom edges, there to make
@@ -171,11 +209,13 @@ function placeMark(): void {
 
   if (!enabled) {
     existing?.remove();
+    syncNavCollapsed();
     return;
   }
 
   const nav = document.getElementById(NAV_ID);
   if (!nav) return;
+  syncNavCollapsed();
   if (existing?.parentElement === nav && nav.firstChild === existing) return;
 
   const mark = existing ?? document.createElement('div');
@@ -193,9 +233,21 @@ function placeMark(): void {
     }
     const version = document.createElement('span');
     version.textContent = VERSION;
-    mark.append(name, version);
+    // Folds the list away under the wordmark. The arrow is the only sign it
+    // can be clicked, so it says which way it will go.
+    const caret = document.createElement('em');
+    caret.className = 'material-icons';
+    caret.textContent = 'expand_more';
+    mark.append(name, version, caret);
+    mark.setAttribute('role', 'button');
+    mark.title = 'Show or hide the menu';
+    mark.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setNavCollapsed(!navCollapsed());
+    });
   }
   nav.insertBefore(mark, nav.firstChild);
+  syncNavCollapsed();
 }
 
 /**

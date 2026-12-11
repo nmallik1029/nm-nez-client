@@ -53,6 +53,8 @@ let reinserting = false;
 
 let scrollPaused = false;
 let savedScrollTop = 0;
+/** Where the last scroll event left the list, to tell up from down. */
+let lastScrollTop = 0;
 let resizeObserver: ResizeObserver | null = null;
 
 /** Until when a scroll event is put down to you; see USER_SCROLL_MS. */
@@ -213,8 +215,16 @@ function followToBottom(): void {
 function handleScroll(): void {
   if (!chatList || reinserting) return;
 
-  const atBottom = isNearBottom(chatList.scrollTop, chatList.scrollHeight, chatList.clientHeight);
-  switch (judgeScroll(atBottom, scrolledByUser(), scrollPaused)) {
+  const top = chatList.scrollTop;
+  // Only a move upward can be you leaving the bottom. A press on the list
+  // (clicking a name, selecting text) marks the next second as yours, and if
+  // chat was resized in that second (the menu list growing, the death screen)
+  // the browser's own clamp used to read as you scrolling away: following
+  // stopped and chat sat above the newest message from then on.
+  const movedUp = top < lastScrollTop;
+  lastScrollTop = top;
+  const atBottom = isNearBottom(top, chatList.scrollHeight, chatList.clientHeight);
+  switch (judgeScroll(atBottom, scrolledByUser() && movedUp, scrollPaused)) {
     case 'follow':
       scrollPaused = false;
       break;

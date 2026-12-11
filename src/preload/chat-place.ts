@@ -25,10 +25,11 @@ const NAV_GAP_PX = 14;
 /**
  * The tallest chat we would ever want, room permitting.
  *
- * Krunker's own is 250. This is a ceiling, not a target: what actually gets
- * used is whatever fits between the nav and the button block.
+ * Krunker's own 250, so with the menu list folded (the default) chat is the
+ * normal size. A ceiling, not a target: with the list open it shrinks to fit
+ * between the nav and the button block.
  */
-const MAX_HEIGHT_PX = 340;
+const MAX_HEIGHT_PX = 250;
 /**
  * And the shortest, at roughly two lines.
  *
