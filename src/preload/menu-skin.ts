@@ -241,7 +241,13 @@ function placeMark(): void {
     mark.append(name, version, caret);
     mark.setAttribute('role', 'button');
     mark.title = 'Show or hide the menu';
+    // The press must not reach Krunker: its own listeners further up treat a
+    // press on the menu as "click to play" and grab the pointer.
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+      mark.addEventListener(type, (event) => event.stopPropagation());
+    }
     mark.addEventListener('click', (event) => {
+      event.preventDefault();
       event.stopPropagation();
       setNavCollapsed(!navCollapsed());
     });

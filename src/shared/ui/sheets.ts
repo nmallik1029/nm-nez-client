@@ -1675,7 +1675,11 @@ const menuSkin = `
   font-size:var(--nm-fs-2xs);letter-spacing:var(--nm-track-xl);
   color:var(--nm-menu-ash);font-variant-numeric:tabular-nums}
 /* The wordmark folds the list away; everything under it hides while folded. */
-#${UI_IDS.menuMark}{cursor:pointer;user-select:none}
+/* #uiBase is pointer-events:none and Krunker turns clicks back on only for its
+   own rows, so without this the wordmark inherits none and every click falls
+   through to the game behind it: the fold never toggled. */
+#${UI_IDS.menuMark}{cursor:pointer;user-select:none;pointer-events:auto !important}
+#${UI_IDS.menuMark} *{pointer-events:none}
 #${UI_IDS.menuMark} em{align-self:center;font-style:normal;font-size:var(--nm-fs-3xl);
   color:var(--nm-menu-ash);transition:transform var(--nm-fast),color var(--nm-fast)}
 #${UI_IDS.menuMark}:hover em{color:var(--nm-menu-bone)}
