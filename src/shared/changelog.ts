@@ -16,6 +16,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.2.6',
+    date: '2026-12-11',
+    changes: [
+      { kind: 'fixed', text: "Clicking the NM/NZ wordmark now actually opens and closes the left menu. Clicks were passing through it to the game." },
+    ],
+  },
+  {
     version: '0.2.5',
     date: '2026-12-10',
     changes: [
