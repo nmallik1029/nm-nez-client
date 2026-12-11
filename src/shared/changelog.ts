@@ -16,6 +16,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.2.5',
+    date: '2026-12-10',
+    changes: [
+      { kind: 'added', text: "Sound mixer in QoL Features: a volume for each kind of sound (your shots, enemy footsteps, teammates, menus and more), plus any single sound by name. Settings from the soundMixer.js userscript are brought across automatically." },
+      { kind: 'added', text: "Knives tab in QoL Features: drop a knife's model, texture and icon and they are renamed and filed into the right folders for you. It replaces the Textures tab." },
+      { kind: 'added', text: "Client watermark switch in settings, to hide the name and version under the round timer." },
+      { kind: 'changed', text: "The left menu folds up under the NM/NZ wordmark and starts folded. Click the wordmark to open it." },
+      { kind: 'changed', text: "Live accuracy always sits bottom centre." },
+      { kind: 'fixed', text: "Chat on the menu was squashed small by the menu list above it. It is back to its normal size." },
+      { kind: 'fixed', text: "Chat could jump up and stop following new messages after you clicked on it. Now only scrolling up yourself pauses it." },
+    ],
+  },
+  {
     version: '0.2.4',
     date: '2026-12-08',
     changes: [
