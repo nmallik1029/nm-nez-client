@@ -39,6 +39,8 @@ export const UI_IDS = {
   hardpointCounter: 'kc-hp-counter',
   /** Live accuracy, top or bottom centre of the HUD. */
   accuracyCounter: 'nm-accuracy',
+  /** The sound mixer's list of sounds as they play, bottom right. */
+  soundNames: 'nm-sound-names',
   /** The ranked queue, in the page rather than its own window. */
   rankedPanel: 'kc-ranked-panel',
   /** Shown while the queue runs and the panel is shut. */
@@ -101,6 +103,7 @@ export const STYLE_IDS = {
   rankProgress: 'kc-rank-progress-css',
   hardpointCounter: 'kc-hp-counter-css',
   accuracyCounter: 'nm-accuracy-css',
+  soundNames: 'nm-sound-names-css',
   sectionNav: 'kc-sectnav-css',
   changelog: 'kc-changelog-css',
   menuButtons: 'kc-class-buttons-css',

@@ -4,7 +4,7 @@ import { installMenuItem } from '../menu-item';
 import { defineStyle } from '../style';
 import { renderBuiltIn } from './built-in';
 import type { PanelView, QolDeps, TabContext } from './context';
-import { renderTextures } from './textures';
+import { renderKnives } from './knives';
 import { renderUserscripts } from './userscripts';
 
 /**
@@ -14,8 +14,8 @@ import { renderUserscripts } from './userscripts';
  * Three tabs. Built-in is ours, the things the client can do that Krunker
  * cannot, and it is first and open by default: it is what most people came to
  * this panel for. Userscripts is your own `.js` files, which you drop straight
- * onto the panel rather than going and finding a folder. Textures is the
- * resource swapper the same way: skins and textures uploaded here instead of
+ * onto the panel rather than going and finding a folder. Knives is the
+ * resource swapper the same way, for knife skins: dropped here instead of
  * copied into the swap folder by hand.
  *
  * One panel rather than a window per feature, which is the whole point of
@@ -62,7 +62,7 @@ const QOL: PanelSpec = {
   title: 'QOL FEATURES',
   tabs: [
     { id: 'builtin', label: 'Built-in', render: renderBuiltIn },
-    { id: 'textures', label: 'Textures', render: renderTextures },
+    { id: 'knives', label: 'Knives', render: renderKnives },
     { id: 'userscripts', label: 'Userscripts', render: renderUserscripts },
   ],
 };

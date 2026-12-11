@@ -256,6 +256,12 @@ const GROUPS: { title: string; items: ToggleSpec[] }[] = [
         label: 'Hardpoint enemy counter',
         hint: 'How many enemies are on the point, beside the other counters top right. Worked out from how fast their score is climbing, since Hardpoint pays 10 a second for each of them. Only appears in Hardpoint.',
       },
+      {
+        section: 'ui',
+        key: 'watermark',
+        label: 'Client watermark',
+        hint: 'The client name and version under the round timer in a match. Off hides it.',
+      },
     ],
   },
 ];

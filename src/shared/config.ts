@@ -216,6 +216,8 @@ export interface UiConfig {
    * counters. Hardpoint only, and it hides itself in every other mode.
    */
   hardpointCounter: boolean;
+  /** The client's name and version under the round timer in a match. */
+  watermark: boolean;
   perfHudCorner: HudCorner;
   perfHudDetail: 'fps' | 'full';
   hideAdContainers: boolean;
@@ -391,6 +393,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     realPing: true,
     perfHud: false,
     hardpointCounter: true,
+    watermark: true,
     perfHudCorner: 'top-left',
     perfHudDetail: 'full',
     hideAdContainers: true,

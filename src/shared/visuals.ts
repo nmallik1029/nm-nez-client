@@ -7,6 +7,7 @@ import {
 } from './ui/tokens';
 import { isPackId, MAX_VARIANTS, retiredPack } from './killstreak';
 import { DEFAULT_FORTNITE, normaliseFortnite, type FortniteConfig } from './soundpacks';
+import { DEFAULT_SOUND_MIXER, normaliseSoundMixer, type SoundMixerConfig } from './sound-mixer';
 
 /**
  * The three things the client draws over Krunker's own art: a crosshair, a
@@ -172,6 +173,8 @@ export interface VisualsConfig {
   readonly soundpacks: SoundpacksConfig;
   /** Fortnite's tab: gun, hit and headshot sounds. */
   readonly fortnite: FortniteConfig;
+  /** A volume per kind of sound. See shared/sound-mixer.ts. */
+  readonly soundMixer: SoundMixerConfig;
 }
 
 /** Ranges every number is held inside. The editors read them for their sliders. */
@@ -340,6 +343,7 @@ export function normaliseVisuals(value: unknown): VisualsConfig {
       on: typeof soundpacks.on === 'boolean' ? soundpacks.on : killStreak.on === true,
     },
     fortnite: normaliseFortnite(raw.fortnite),
+    soundMixer: normaliseSoundMixer(raw.soundMixer),
   };
 }
 
@@ -425,6 +429,7 @@ export const DEFAULT_VISUALS: VisualsConfig = {
   killStreak: { on: false, pack: '', volume: 0.3, banners: true, variants: {} },
   soundpacks: { on: false },
   fortnite: DEFAULT_FORTNITE,
+  soundMixer: DEFAULT_SOUND_MIXER,
 };
 
 export { MARKER_PRESETS };

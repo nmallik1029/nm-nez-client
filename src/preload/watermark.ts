@@ -39,14 +39,28 @@ function place(): boolean {
   return true;
 }
 
-export function installWatermark(): void {
-  if (place()) return;
+let observer: MutationObserver | null = null;
+
+/**
+ * Show it or take it away, from the Client tab's switch. Off removes the line
+ * there and then, with no reload.
+ */
+export function setWatermark(on: boolean): void {
+  if (!on) {
+    observer?.disconnect();
+    observer = null;
+    document.getElementById(ID)?.remove();
+    return;
+  }
+  if (place() || observer) return;
 
   // The HUD stack is static markup, so this only covers running before
   // Krunker's script has built the page. One placement and the observer stops,
   // which keeps it clear of everything the HUD does per frame after that.
-  const observer = new MutationObserver(() => {
-    if (place()) observer.disconnect();
+  observer = new MutationObserver(() => {
+    if (!place()) return;
+    observer?.disconnect();
+    observer = null;
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 }

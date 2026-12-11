@@ -501,58 +501,38 @@ const qolPanel = `
   border:var(--nm-bw-thick) solid var(--nm-game-border);outline:none}
 #${UI_IDS.qolPanel} .drop-name:focus{border-color:var(--nm-game-input-focus)}
 
-/* ---- the Textures tab ---- */
-/* The swapper switch and the folder, one line across the top. */
-#${UI_IDS.qolPanel} .tx-head{display:flex;align-items:center;gap:var(--nm-gap-sm);margin-bottom:var(--nm-gap)}
-#${UI_IDS.qolPanel} .tx-head-txt{flex:1;min-width:0;font-size:var(--nm-fs-2xl)}
-#${UI_IDS.qolPanel} .tx-head-txt.off{color:var(--nm-warn)}
-/* One big target. Everything else on the tab is what came out of it. */
-#${UI_IDS.qolPanel} .tx-drop{margin-bottom:6px;padding:26px 14px}
-#${UI_IDS.qolPanel} .tx-drop .tx-drop-ico{display:block;margin-bottom:6px;font-size:var(--nm-fs-8xl)}
-#${UI_IDS.qolPanel} .tx-more{padding:4px 8px;border:0;background:none;color:var(--nm-game-text-faint);
-  font-size:var(--nm-fs-xs)}
-#${UI_IDS.qolPanel} .tx-more:hover{background:none;color:var(--nm-game-text)}
-#${UI_IDS.qolPanel} .tx-adv{padding:6px 0 2px}
-#${UI_IDS.qolPanel} .tx-adv[hidden]{display:none}
-#${UI_IDS.qolPanel} .tx-blank{padding:14px 0;text-align:center;color:var(--nm-game-text-faint);
-  font-size:var(--nm-fs-md)}
-
-/* Skins: a card each, two to a row. */
-#${UI_IDS.qolPanel} .tx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--nm-gap-sm)}
-#${UI_IDS.qolPanel} .tx-card{display:flex;align-items:center;gap:var(--nm-gap);padding:var(--nm-gap-sm);
+/* ---- the Knives tab ---- */
+/* One big target, then the number for files named without one. */
+#${UI_IDS.qolPanel} .kn-drop{margin-bottom:8px;padding:22px 14px}
+#${UI_IDS.qolPanel} .kn-drop .kn-drop-ico{display:block;margin-bottom:6px;font-size:var(--nm-fs-8xl)}
+#${UI_IDS.qolPanel} .kn-num{padding:0 2px 4px}
+#${UI_IDS.qolPanel} .kn-num .lbl{flex-basis:auto}
+#${UI_IDS.qolPanel} .kn-num .line{flex:0 0 84px}
+#${UI_IDS.qolPanel} .kn-num-help{flex:1;min-width:0;font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint);
+  line-height:var(--nm-lh)}
+#${UI_IDS.qolPanel} .kn-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--nm-gap-sm);
+  margin-top:8px}
+#${UI_IDS.qolPanel} .kn-head .sect{margin-bottom:6px}
+#${UI_IDS.qolPanel} .kn-folder{padding:4px 10px;font-size:var(--nm-fs-xs)}
+#${UI_IDS.qolPanel} .kn-blank{padding:22px 0;text-align:center;color:var(--nm-game-text-faint);font-size:var(--nm-fs-md);
+  border:var(--nm-bw) dashed var(--nm-game-border)}
+/* A knife each: its picture, its name, its three parts, and Remove. */
+#${UI_IDS.qolPanel} .kn-cards{display:grid;grid-template-columns:1fr;gap:var(--nm-gap-sm)}
+#${UI_IDS.qolPanel} .kn-card{display:flex;align-items:center;gap:var(--nm-gap);padding:10px 12px;
   background:var(--nm-game-row-bg);border:var(--nm-bw-thick) solid var(--nm-game-border)}
-#${UI_IDS.qolPanel} .tx-thumb{flex:none;width:48px;height:48px;object-fit:contain;
+#${UI_IDS.qolPanel} .kn-thumb{flex:none;width:64px;height:64px;object-fit:contain;
   background:var(--nm-game-input-bg);border:var(--nm-bw) solid var(--nm-game-border)}
-#${UI_IDS.qolPanel} .tx-thumb-ico{display:flex;align-items:center;justify-content:center;
-  font-size:var(--nm-fs-7xl);color:var(--nm-accent)}
-#${UI_IDS.qolPanel} .tx-card-txt{flex:1;min-width:0}
-#${UI_IDS.qolPanel} .tx-card-nm{font-size:var(--nm-fs-2xl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#${UI_IDS.qolPanel} .tx-parts{display:flex;gap:4px;margin-top:5px}
-#${UI_IDS.qolPanel} .tx-chip{padding:1px 6px;font-size:var(--nm-fs-2xs);color:var(--nm-game-text-faint);
-  border:var(--nm-bw) solid var(--nm-game-border)}
-#${UI_IDS.qolPanel} .tx-chip.have{color:var(--nm-ok);border-color:var(--nm-ok-border);background:var(--nm-ok-bg)}
-
-/* Map textures: the game's own tile, or yours, to click on. */
-#${UI_IDS.qolPanel} .tx-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--nm-gap-sm)}
-#${UI_IDS.qolPanel} .tx-tile{position:relative;cursor:pointer;padding:6px;text-align:center;
-  background:var(--nm-game-row-bg);border:var(--nm-bw-thick) solid var(--nm-game-border);
-  transition:border-color var(--nm-fast)}
-#${UI_IDS.qolPanel} .tx-tile:hover{border-color:var(--nm-game-input-focus)}
-#${UI_IDS.qolPanel} .tx-tile.swapped{border-color:var(--nm-ok-border)}
-#${UI_IDS.qolPanel} .tx-tile-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;image-rendering:pixelated}
-#${UI_IDS.qolPanel} .tx-tile-nm{margin-top:5px;font-size:var(--nm-fs-md)}
-#${UI_IDS.qolPanel} .tx-tile.swapped .tx-tile-nm{color:var(--nm-ok)}
-#${UI_IDS.qolPanel} .tx-tile .tx-tile-del{position:absolute;top:4px;right:4px;padding:2px 6px;font-size:var(--nm-fs-2xs)}
-
-/* Everything else: one thin line a file. */
-#${UI_IDS.qolPanel} .tx-list{display:flex;flex-direction:column;gap:4px}
-#${UI_IDS.qolPanel} .tx-line{display:flex;align-items:center;gap:var(--nm-gap-sm);padding:5px 8px;
-  background:var(--nm-game-row-bg);border:var(--nm-bw) solid var(--nm-game-border)}
-#${UI_IDS.qolPanel} .tx-line-ico{font-size:var(--nm-fs-2xl);color:var(--nm-game-text-dim)}
-#${UI_IDS.qolPanel} .tx-line-nm{flex:1;min-width:0;font-size:var(--nm-fs-md);overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-#${UI_IDS.qolPanel} .tx-line-sz{font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint)}
-#${UI_IDS.qolPanel} .tx-line .del{padding:2px 8px}
+#${UI_IDS.qolPanel} .kn-thumb-ico{display:flex;align-items:center;justify-content:center;
+  font-size:var(--nm-fs-7xl);color:var(--nm-game-text-faint)}
+#${UI_IDS.qolPanel} .kn-card-txt{flex:1;min-width:0}
+#${UI_IDS.qolPanel} .kn-card-nm{font-size:var(--nm-fs-2xl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#${UI_IDS.qolPanel} .kn-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#${UI_IDS.qolPanel} .kn-part{padding:4px 10px;font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint);
+  border-style:dashed}
+#${UI_IDS.qolPanel} .kn-part.have{color:var(--nm-ok);border-style:solid;border-color:var(--nm-ok-border);
+  background:var(--nm-ok-bg)}
+#${UI_IDS.qolPanel} .kn-part.have:hover{background:var(--nm-ok-bg-hover);color:var(--nm-ok-text-hi)}
+#${UI_IDS.qolPanel} .kn-del{align-self:center;padding:5px 12px;font-size:var(--nm-fs-xs)}
 
 /* ---- the rest of the body ---- */
 #${UI_IDS.qolPanel} .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
@@ -649,6 +629,13 @@ const qolPanel = `
 #${UI_IDS.qolPanel} .sp-foot{display:flex;align-items:center;gap:16px;margin-top:12px}
 #${UI_IDS.qolPanel} .sp-foot .note{flex:1;margin-top:0}
 #${UI_IDS.qolPanel} .sp-foot .actions{margin-top:0}
+/* Sound mixer: Recently played, one button a sound, wrapping. */
+#${UI_IDS.qolPanel} .mx-heard{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#${UI_IDS.qolPanel} .mx-chip{padding:3px 8px;font-size:var(--nm-fs-xs)}
+#${UI_IDS.qolPanel} .mx-chip:disabled{opacity:.45;cursor:default}
+#${UI_IDS.qolPanel} .sp-grid .ctl .del{flex:none;padding:2px 7px}
+/* "1000%" is a digit wider than the usual readout. */
+#${UI_IDS.qolPanel} .sp-grid .ctl .val{flex-basis:52px}
 #${UI_IDS.qolPanel} .seg{flex:1;display:flex;gap:6px}
 #${UI_IDS.qolPanel} .seg button{flex:1;padding:6px 4px;font-size:var(--nm-fs-xs);
   letter-spacing:var(--nm-track-sm)}
@@ -686,6 +673,13 @@ const qolPanel = `
  * number so it reads at a glance mid-fight, which is the only time anyone
  * looks at it.
  */
+/** The sound mixer's on-screen list of sounds as they play. Never in the way of a click. */
+const soundNames = `
+#${UI_IDS.soundNames}{position:fixed;right:12px;bottom:110px;z-index:var(--nm-z-hud);pointer-events:none;
+  padding:6px 9px;font:var(--nm-fs-xs)/1.4 monospace;color:var(--nm-text);white-space:pre;
+  background:var(--nm-game-scrim)}
+`;
+
 const hardpointCounter = `
 #${UI_IDS.hardpointCounter} .greyInner{display:flex;align-items:center;gap:6px}
 #${UI_IDS.hardpointCounter} .lbl{color:var(--nm-text);font-size:var(--nm-fs-xs);
@@ -1680,6 +1674,14 @@ const menuSkin = `
 #${UI_IDS.menuMark} span{margin-left:auto;font-family:var(--nm-menu-font);
   font-size:var(--nm-fs-2xs);letter-spacing:var(--nm-track-xl);
   color:var(--nm-menu-ash);font-variant-numeric:tabular-nums}
+/* The wordmark folds the list away; everything under it hides while folded. */
+#${UI_IDS.menuMark}{cursor:pointer;user-select:none}
+#${UI_IDS.menuMark} em{align-self:center;font-style:normal;font-size:var(--nm-fs-3xl);
+  color:var(--nm-menu-ash);transition:transform var(--nm-fast),color var(--nm-fast)}
+#${UI_IDS.menuMark}:hover em{color:var(--nm-menu-bone)}
+.kc-nav-collapsed > #${UI_IDS.menuMark} em{transform:rotate(-90deg)}
+.kc-nav-collapsed > #${UI_IDS.menuMark}{margin-bottom:0}
+.kc-nav-collapsed > :not(#${UI_IDS.menuMark}){display:none !important}
 
 /* ---- click to play ---- */
 /*
@@ -2323,6 +2325,8 @@ const accuracyCounter = `
 #${UI_IDS.accuracyCounter}[data-place=bottom]{position:absolute;left:50%;bottom:7.5px;margin:0;
   transform:translateX(-50%)}
 #${UI_IDS.accuracyCounter} .greyInner{display:flex;align-items:baseline;gap:var(--nm-gap-lg)}
+#${UI_IDS.accuracyCounter},#${UI_IDS.accuracyCounter} .greyInner,#${UI_IDS.accuracyCounter} .lbl,
+#${UI_IDS.accuracyCounter} .val{color:var(--nm-accuracy-text) !important}
 #${UI_IDS.accuracyCounter} .line{display:flex;align-items:baseline;gap:6px;line-height:1}
 #${UI_IDS.accuracyCounter} .lbl{font-size:var(--nm-fs-2xs);letter-spacing:var(--nm-track-md);
   text-transform:uppercase}
@@ -2409,6 +2413,7 @@ export const SHEETS = {
   importKeep,
   boardRanks,
   hardpointCounter,
+  soundNames,
   setupWizard,
   qolPanel,
   changelog,

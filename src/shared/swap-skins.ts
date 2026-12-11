@@ -162,3 +162,80 @@ export function isSkinDrop(names: readonly string[]): boolean {
     return /^icon_\d+$/.test(stem) && (IMAGE_EXTENSIONS as readonly string[]).includes(ext);
   });
 }
+
+// ── knives ──
+
+/** The item folder knives live in: models/melee/, textures/melee/. */
+export const KNIFE_FOLDER = 'melee';
+/** Highest knife number the tab takes. Krunker's skin ids are well under this. */
+export const KNIFE_MAX = 99_999;
+
+export type KnifePlan =
+  | {
+      readonly ok: true;
+      readonly slot: number;
+      readonly targets: readonly { readonly name: string; readonly path: string }[];
+    }
+  | { readonly ok: false; readonly problem: string };
+
+/**
+ * Where each file of a dropped knife skin goes.
+ *
+ * Up to three files: the model (.obj), the texture painted on it, and the
+ * icon shown in the loadout. Any of them alone is fine, so a texture can be
+ * redone without the model. An image is the icon when its name says
+ * `icon` or `preview`, else it is the texture.
+ *
+ * The game asks for `melee_<n>.obj`, `melee_<n>.png` and `icon_<n>.png`
+ * whatever the files were called, so they are renamed to that. The number is
+ * read off the files when they carry one, like a downloaded `melee_12.obj`,
+ * and is `slot` when they do not. Images keep a .png path because that is
+ * the one the game asks for: Chromium reads the picture by its bytes, not
+ * its name, so a JPEG still loads.
+ */
+export function planKnife(names: readonly string[], slot = 0): KnifePlan {
+  if (names.length === 0) return { ok: false, problem: 'No files' };
+
+  let found: number | null = null;
+  const parsed = names.map((name) => ({ name, ...split(name) }));
+  for (const part of parsed) {
+    const match = /_(\d+)$/.exec(part.stem);
+    if (!match) continue;
+    const n = Number(match[1]);
+    if (found !== null && found !== n) {
+      return { ok: false, problem: 'Those files are for different knives. Drop one knife at a time.' };
+    }
+    found = n;
+  }
+  const number = found ?? slot;
+  if (!Number.isInteger(number) || number < 0 || number > KNIFE_MAX) {
+    return { ok: false, problem: 'That is not a knife number' };
+  }
+
+  const targets: { name: string; path: string }[] = [];
+  const taken = new Set<string>();
+  for (const part of parsed) {
+    let path: string;
+    let kind: string;
+    if (part.ext === 'obj') {
+      kind = 'model';
+      path = `models/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${number}.obj`;
+    } else if ((IMAGE_EXTENSIONS as readonly string[]).includes(part.ext)) {
+      const icon = /icon|preview/.test(part.stem);
+      kind = icon ? 'icon' : 'texture';
+      path = icon
+        ? `textures/${KNIFE_FOLDER}/icon_${number}.png`
+        : `textures/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${number}.png`;
+    } else if ((MODEL_EXTENSIONS as readonly string[]).includes(part.ext)) {
+      return { ok: false, problem: `"${part.name}": Krunker's knives are .obj models` };
+    } else {
+      return { ok: false, problem: `"${part.name}" is not a knife model or picture` };
+    }
+    if (taken.has(kind)) {
+      return { ok: false, problem: `Two ${kind}s in one drop. A knife has one model, one texture and one icon.` };
+    }
+    taken.add(kind);
+    targets.push({ name: part.name, path });
+  }
+  return { ok: true, slot: number, targets };
+}

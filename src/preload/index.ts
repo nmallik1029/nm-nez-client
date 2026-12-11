@@ -24,6 +24,8 @@ import { setKillStreak } from './look/killstreak';
 import { applyFortnite, currentFortnite, initFortnite } from './look/soundpacks';
 import { installFortniteSound } from './look/fortnite-sound';
 import { installSkyHook, setSky } from './look/sky';
+import { setSoundMixer } from './look/sound-mixer';
+import { fromLegacy, LEGACY_PREFIX } from '../shared/sound-mixer';
 import { debounced } from './schedule';
 import { normaliseVisuals, type VisualsConfig } from '../shared/visuals';
 import { normalisePresets } from '../shared/presets';
@@ -58,7 +60,7 @@ import { defineStyle, installTokens } from './style';
 import { SHEETS, STYLE_IDS } from '../shared/ui';
 import { activeTheme, knownThemes, setActiveTheme, setThemes } from './themes';
 import { showToast } from './toast';
-import { installWatermark } from './watermark';
+import { setWatermark } from './watermark';
 import { checkForUpdatesNow, installUpdatePrompt } from './update';
 
 /**
@@ -169,6 +171,9 @@ async function bootstrap(): Promise<void> {
   };
   // Releases the map request the hook may already be holding.
   setSky(cfg.visuals.sky);
+  // As early as the config allows, so the mixer is under every other wrapper
+  // on the game's sounds and hears them from the first one.
+  setSoundMixer(cfg.visuals.soundMixer);
 
   installFixes(
     cfg.fixes,
@@ -210,7 +215,8 @@ async function bootstrap(): Promise<void> {
     if (cfg.ui.perfHud) hud.show();
 
     setHardpointCounter(cfg.ui.hardpointCounter);
-    setAccuracyPlacement(cfg.features.accuracyPlacement);
+    // Bottom centre is the only place it goes now; see the accuracy editor.
+    setAccuracyPlacement('bottom');
     setAccuracyCounter(cfg.features.accuracyCounter);
 
     // Before the first pass, so your name is right on the first board drawn.
@@ -228,6 +234,9 @@ async function bootstrap(): Promise<void> {
     // Picks the queue back up after a reload: main has been running it the
     // whole time, so this asks what state it is in rather than starting one.
     installRankedPanel();
+
+    // soundMixer.js's settings, from when the mixer was a userscript.
+    importLegacyMixer(cfg);
 
     // The built-in scripts hook things the game builds later, so they wait
     // for the page like everything else here rather than running at preload.
@@ -310,7 +319,7 @@ async function bootstrap(): Promise<void> {
     watchSessionEnd();
 
     // Puts the client name and version under the in-game round timer.
-    installWatermark();
+    setWatermark(cfg.ui.watermark);
 
     // Hosting a tournament lobby from a nmnez:// link. Installed before the
     // menu furniture below because a link can already be waiting: main holds
@@ -406,6 +415,30 @@ const saveVisuals = debounced(() => {
   if (Object.keys(changed).length > 0) void ipcRenderer.invoke(IPC.configPatch, 'visuals', changed);
 }, VISUALS_SAVE_MS);
 
+/**
+ * Bring soundMixer.js's settings across, once, into the built-in mixer.
+ *
+ * Only while that script is not running: with it running, both mixers would
+ * apply every volume and the import would turn the second one on. Its keys
+ * are removed after, so the import cannot happen twice and overwrite
+ * anything changed since.
+ */
+function importLegacyMixer(cfg: AppConfig): void {
+  let keys: string[];
+  try {
+    keys = Object.keys(window.localStorage).filter((key) => key.startsWith(LEGACY_PREFIX));
+  } catch {
+    return;
+  }
+  if (keys.length === 0) return;
+  if (typeof (window as unknown as { __lombreSoundMixerUnload?: unknown }).__lombreSoundMixerUnload === 'function') return;
+
+  const imported = fromLegacy((key) => window.localStorage.getItem(key));
+  patchVisuals(cfg, { soundMixer: imported });
+  for (const key of keys) window.localStorage.removeItem(key);
+  log('sound mixer: imported soundMixer.js settings');
+}
+
 /** Kill streaks play only while the Soundpacks switch is on as well as their own. */
 function effectiveKillStreak(visuals: VisualsConfig): VisualsConfig['killStreak'] {
   return { ...visuals.killStreak, on: visuals.soundpacks.on && visuals.killStreak.on };
@@ -448,6 +481,10 @@ function patchVisuals(cfg: AppConfig, partial: Partial<VisualsConfig>): void {
   }
   // Saved at once rather than with the rest: see applyFortnite. Kept in the
   // batch as well, so the delayed save never writes an older copy over it.
+  if (partial.soundMixer) {
+    setSoundMixer(next.soundMixer);
+    dirtyVisuals.soundMixer = next.soundMixer;
+  }
   if (partial.soundpacks || partial.fortnite) {
     dirtyVisuals.soundpacks = next.soundpacks;
     dirtyVisuals.fortnite = next.fortnite;
@@ -479,6 +516,8 @@ function applyLocal(section: keyof AppConfig, key: string, value: unknown): void
       hud.setOptions({ detail: value });
     } else if (key === 'hardpointCounter') {
       setHardpointCounter(value === true);
+    } else if (key === 'watermark') {
+      setWatermark(value === true);
     } else if (key === 'hideAdContainers') {
       setAdContainerHiding(value === true);
     }
@@ -500,8 +539,8 @@ function applyLocal(section: keyof AppConfig, key: string, value: unknown): void
       });
     } else if (key === 'accuracyCounter') {
       setAccuracyCounter(value === true);
-    } else if (key === 'accuracyPlacement' && (value === 'top' || value === 'bottom')) {
-      setAccuracyPlacement(value);
+    } else if (key === 'accuracyPlacement') {
+      setAccuracyPlacement('bottom');
     } else if (key === 'boardRankIcons') {
       setBoardRankIcons(value === true);
     } else if (key === 'hideDeathStats') {

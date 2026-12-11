@@ -207,6 +207,8 @@ const CHAT = `
 const WATERMARK = `
   --nm-watermark-text:#fff;
   --nm-watermark-outline:#202020;
+  /* Live accuracy, bottom centre: black, picked by the player over the HUD's grey. */
+  --nm-accuracy-text:#000;
 `;
 
 /** The queue launcher wedged into Krunker's own ranked footer. */

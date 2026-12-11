@@ -1,11 +1,11 @@
 import { CLIENT_SCRIPTS } from '../scripts/registry';
 import { isScriptRunning, setScriptEnabled } from '../scripts/runner';
-import { accuracyEditor } from './accuracy-editor';
 import type { PanelView, TabContext } from './context';
 import { crosshairEditor } from './crosshair-editor';
 import { hitmarkerEditor } from './hitmarker-editor';
 import { ownNameEditor } from './own-name-editor';
 import { playerIconEditor } from './player-icon-editor';
+import { soundMixerEditor } from './sound-mixer-editor';
 import { soundpacksEditor, toggleSoundpacks } from './soundpacks-editor';
 import { featureRow } from './row';
 import { showToast } from '../toast';
@@ -95,6 +95,17 @@ export function renderBuiltIn(body: HTMLElement, ctx: TabContext): void {
       toggle: () => toggleSoundpacks(ctx.deps),
       editor: soundpacksEditor,
     }),
+    openable({
+      icon: 'tune',
+      name: 'Sound mixer',
+      sub: "A volume for each kind of sound: your shots, enemy footsteps, teammates, menus and more, plus any single sound by name. Edit for the sliders.",
+      on: visuals.soundMixer.on,
+      toggle: () =>
+        ctx.deps.patchVisuals({
+          soundMixer: { ...visuals.soundMixer, on: !visuals.soundMixer.on },
+        }),
+      editor: soundMixerEditor,
+    }),
   );
 
   const features = ctx.deps.getFeatures();
@@ -109,14 +120,15 @@ export function renderBuiltIn(body: HTMLElement, ctx: TabContext): void {
         ctx.refresh();
       },
     }),
-    openable({
+    featureRow({
       icon: 'track_changes',
       name: 'Live accuracy',
-      sub: 'How many of your shots have landed this match and this life, side by side. Edit puts it top centre or bottom centre of the screen.',
+      sub: 'How many of your shots have landed this match and this life, side by side, bottom centre of the screen.',
       on: features.accuracyCounter,
-      toggle: () =>
-        ctx.deps.patchFeatures({ accuracyCounter: !ctx.deps.getFeatures().accuracyCounter }),
-      editor: accuracyEditor,
+      onToggle: () => {
+        ctx.deps.patchFeatures({ accuracyCounter: !ctx.deps.getFeatures().accuracyCounter });
+        ctx.refresh();
+      },
     }),
     featureRow({
       icon: 'leaderboard',
