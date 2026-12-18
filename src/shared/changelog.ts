@@ -16,6 +16,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.2.7',
+    date: '2026-12-18',
+    changes: [
+      { kind: 'changed', text: "The Knives tab is now a library. Every knife you add is kept, and adding a new one no longer replaces the last: pick which one is in use with Use and Put away." },
+      { kind: 'added', text: "Rename a knife, change which in-game knife it goes on, or drop files on its card to replace its model, texture or icon." },
+      { kind: 'fixed', text: "Adding a knife whose files had no number in their name wrote over knife #0." },
+    ],
+  },
+  {
     version: '0.2.6',
     date: '2026-12-11',
     changes: [
