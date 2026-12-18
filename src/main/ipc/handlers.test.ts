@@ -100,6 +100,7 @@ beforeEach(() => {
       screenshots: join(dir, 'shots'),
       clientContentCache: join(dir, 'client-content.json'),
       contentImages: join(dir, 'content-images'),
+      knives: join(dir, 'knives'),
     },
     getWindow: () => null,
     log: () => {},

@@ -39,6 +39,20 @@ export const IPC = {
   swapperAdd: 'swapper:add',
   /** Renderer -> main. Delete one swap file and rescan; returns `SwapEntry[]`. */
   swapperRemove: 'swapper:remove',
+  /** Renderer -> main. The knife library, as `KnifeInfo[]`. See main/swapper/knives.ts. */
+  knivesList: 'knives:list',
+  /** Renderer -> main. Add a knife as a new entry and use it. Args: `KnifeAdd`. Returns `KnivesResult`. */
+  knivesAdd: 'knives:add',
+  /** Renderer -> main. Replace one part of a knife. Args: id, part, bytes. Returns `KnivesResult`. */
+  knivesPart: 'knives:part',
+  /** Renderer -> main. Rename or renumber a knife. Args: id, `{ name?, slot? }`. Returns `KnivesResult`. */
+  knivesUpdate: 'knives:update',
+  /** Renderer -> main. Use a knife, putting away the one on its slot. Args: id. Returns `KnivesResult`. */
+  knivesUse: 'knives:use',
+  /** Renderer -> main. Stop using a knife but keep it. Args: id. Returns `KnivesResult`. */
+  knivesStop: 'knives:stop',
+  /** Renderer -> main. Delete a knife from the library. Args: id. Returns `KnivesResult`. */
+  knivesRemove: 'knives:remove',
   /** Renderer -> main. Live lobby list plus per-region latency. */
   matchmakerScan: 'matchmaker:scan',
 
@@ -251,6 +265,35 @@ export interface SwapEntry {
   readonly bytes: number;
   /** A data URL of the file for a thumbnail, when it is a small enough image. */
   readonly preview?: string;
+}
+
+/** One knife in the library. */
+export interface KnifeInfo {
+  readonly id: string;
+  readonly name: string;
+  /** The in-game knife it replaces: melee_<slot>. */
+  readonly slot: number;
+  /** In the swap folder, so the game loads it. */
+  readonly active: boolean;
+  readonly added: number;
+  readonly model: boolean;
+  readonly texture: boolean;
+  readonly icon: boolean;
+  /** Its icon, or texture, as a data URL when small enough. */
+  readonly preview?: string | undefined;
+}
+
+export interface KnifeAdd {
+  readonly name: string;
+  readonly slot: number;
+  readonly parts: { readonly model?: Uint8Array; readonly texture?: Uint8Array; readonly icon?: Uint8Array };
+}
+
+export interface KnivesResult {
+  readonly ok: boolean;
+  /** Why not, when it did not work; else what happened. Ready to read. */
+  readonly message: string;
+  readonly knives: readonly KnifeInfo[];
 }
 
 export interface SwapSaveResult {

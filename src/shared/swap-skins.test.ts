@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupSkins, isSkinDrop, planKnife, planSkin } from './swap-skins';
+import { groupSkins, isSkinDrop, knifeSwapPath, planSkin, sortKnifeDrop } from './swap-skins';
 
 const e = (path: string): { path: string; bytes: number } => ({ path, bytes: 1 });
 
@@ -71,37 +71,41 @@ describe('isSkinDrop', () => {
   });
 });
 
-describe('planKnife', () => {
-  const paths = (plan: ReturnType<typeof planKnife>): string[] =>
-    plan.ok ? plan.targets.map((t) => t.path) : [];
+describe('sortKnifeDrop', () => {
+  const parts = (drop: ReturnType<typeof sortKnifeDrop>): string[] =>
+    drop.ok ? drop.parts.map((p) => p.part) : [];
 
-  it('files a downloaded knife by the number in its names', () => {
-    const plan = planKnife(['melee_12.obj', 'melee_12.png', 'icon_12.png']);
-    expect(plan.ok && plan.slot).toBe(12);
-    expect(paths(plan)).toEqual([
-      'models/melee/melee_12.obj',
-      'textures/melee/melee_12.png',
-      'textures/melee/icon_12.png',
-    ]);
+  it('reads the number and parts off a downloaded knife', () => {
+    const drop = sortKnifeDrop(['melee_12.obj', 'melee_12.png', 'icon_12.png']);
+    expect(drop.ok && drop.slot).toBe(12);
+    expect(drop.ok && drop.name).toBe('Knife 12');
+    expect(parts(drop)).toEqual(['model', 'texture', 'icon']);
   });
 
-  it('renames files with no number onto the knife number given', () => {
-    expect(paths(planKnife(['Karambit.OBJ', 'karambit skin.jpg', 'karambit-preview.png'], 3))).toEqual([
-      'models/melee/melee_3.obj',
-      'textures/melee/melee_3.png',
-      'textures/melee/icon_3.png',
-    ]);
+  it('takes files named anything, with no number', () => {
+    const drop = sortKnifeDrop(['Dragon_Karambit.OBJ', 'karambit skin.jpg', 'karambit-preview.png']);
+    expect(drop.ok && drop.slot).toBeNull();
+    expect(drop.ok && drop.name).toBe('Dragon Karambit');
+    expect(parts(drop)).toEqual(['model', 'texture', 'icon']);
   });
 
   it('takes one part on its own', () => {
-    expect(paths(planKnife(['new.png'], 0))).toEqual(['textures/melee/melee_0.png']);
+    expect(parts(sortKnifeDrop(['new.png']))).toEqual(['texture']);
   });
 
   it('refuses mixed knives, two of a part, other models and other files', () => {
-    expect(planKnife(['melee_1.obj', 'melee_2.png']).ok).toBe(false);
-    expect(planKnife(['a.png', 'b.png']).ok).toBe(false);
-    expect(planKnife(['knife.glb']).ok).toBe(false);
-    expect(planKnife(['knife.mp3']).ok).toBe(false);
-    expect(planKnife([]).ok).toBe(false);
+    expect(sortKnifeDrop(['melee_1.obj', 'melee_2.png']).ok).toBe(false);
+    expect(sortKnifeDrop(['a.png', 'b.png']).ok).toBe(false);
+    expect(sortKnifeDrop(['knife.glb']).ok).toBe(false);
+    expect(sortKnifeDrop(['knife.mp3']).ok).toBe(false);
+    expect(sortKnifeDrop([]).ok).toBe(false);
+  });
+});
+
+describe('knifeSwapPath', () => {
+  it('is where the game asks for each part', () => {
+    expect(knifeSwapPath('model', 3)).toBe('models/melee/melee_3.obj');
+    expect(knifeSwapPath('texture', 3)).toBe('textures/melee/melee_3.png');
+    expect(knifeSwapPath('icon', 3)).toBe('textures/melee/icon_3.png');
   });
 });

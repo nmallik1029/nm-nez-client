@@ -39,6 +39,8 @@ export interface AppPaths {
   readonly clientContentCache: string;
   /** The settings library's screenshots, kept once they have arrived. */
   readonly contentImages: string;
+  /** The knife library, one folder per knife. See main/swapper/knives.ts. */
+  readonly knives: string;
 }
 
 let cached: AppPaths | null = null;
@@ -64,6 +66,7 @@ export function appPaths(): AppPaths {
     screenshots: join(app.getPath('pictures'), 'Krunker'),
     clientContentCache: join(userData, 'client-content.json'),
     contentImages: join(userData, 'content-images'),
+    knives: join(userData, 'knives'),
   };
   return cached;
 }

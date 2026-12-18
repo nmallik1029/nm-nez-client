@@ -502,37 +502,52 @@ const qolPanel = `
 #${UI_IDS.qolPanel} .drop-name:focus{border-color:var(--nm-game-input-focus)}
 
 /* ---- the Knives tab ---- */
-/* One big target, then the number for files named without one. */
+/* One big target that adds a knife, then the library. */
 #${UI_IDS.qolPanel} .kn-drop{margin-bottom:8px;padding:22px 14px}
 #${UI_IDS.qolPanel} .kn-drop .kn-drop-ico{display:block;margin-bottom:6px;font-size:var(--nm-fs-8xl)}
-#${UI_IDS.qolPanel} .kn-num{padding:0 2px 4px}
-#${UI_IDS.qolPanel} .kn-num .lbl{flex-basis:auto}
-#${UI_IDS.qolPanel} .kn-num .line{flex:0 0 84px}
-#${UI_IDS.qolPanel} .kn-num-help{flex:1;min-width:0;font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint);
-  line-height:var(--nm-lh)}
 #${UI_IDS.qolPanel} .kn-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--nm-gap-sm);
   margin-top:8px}
 #${UI_IDS.qolPanel} .kn-head .sect{margin-bottom:6px}
 #${UI_IDS.qolPanel} .kn-folder{padding:4px 10px;font-size:var(--nm-fs-xs)}
+#${UI_IDS.qolPanel} .kn-help{margin:0 0 8px}
 #${UI_IDS.qolPanel} .kn-blank{padding:22px 0;text-align:center;color:var(--nm-game-text-faint);font-size:var(--nm-fs-md);
   border:var(--nm-bw) dashed var(--nm-game-border)}
-/* A knife each: its picture, its name, its three parts, and Remove. */
+/* A knife each: its picture, name, knife number, three parts, and Use / Delete. */
 #${UI_IDS.qolPanel} .kn-cards{display:grid;grid-template-columns:1fr;gap:var(--nm-gap-sm)}
 #${UI_IDS.qolPanel} .kn-card{display:flex;align-items:center;gap:var(--nm-gap);padding:10px 12px;
   background:var(--nm-game-row-bg);border:var(--nm-bw-thick) solid var(--nm-game-border)}
+#${UI_IDS.qolPanel} .kn-card.on{border-color:var(--nm-ok-border)}
+#${UI_IDS.qolPanel} .kn-card.over{background:var(--nm-ok-bg);border-style:dashed;border-color:var(--nm-ok-border)}
 #${UI_IDS.qolPanel} .kn-thumb{flex:none;width:64px;height:64px;object-fit:contain;
   background:var(--nm-game-input-bg);border:var(--nm-bw) solid var(--nm-game-border)}
 #${UI_IDS.qolPanel} .kn-thumb-ico{display:flex;align-items:center;justify-content:center;
   font-size:var(--nm-fs-7xl);color:var(--nm-game-text-faint)}
 #${UI_IDS.qolPanel} .kn-card-txt{flex:1;min-width:0}
-#${UI_IDS.qolPanel} .kn-card-nm{font-size:var(--nm-fs-2xl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#${UI_IDS.qolPanel} .kn-card-nm{display:block;width:100%;box-sizing:border-box;padding:2px 4px;margin-left:-4px;
+  font-family:inherit;font-size:var(--nm-fs-2xl);color:var(--nm-game-text);background:transparent;
+  border:var(--nm-bw) solid transparent;outline:none;text-overflow:ellipsis}
+#${UI_IDS.qolPanel} .kn-card-nm:hover{border-color:var(--nm-game-border)}
+#${UI_IDS.qolPanel} .kn-card-nm:focus{background:var(--nm-game-input-bg);border-color:var(--nm-game-input-focus)}
+#${UI_IDS.qolPanel} .kn-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px;
+  font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint)}
+#${UI_IDS.qolPanel} .kn-badge{padding:1px 7px;border:var(--nm-bw) solid var(--nm-game-border);text-transform:uppercase}
+#${UI_IDS.qolPanel} .kn-badge.on{color:var(--nm-ok);border-color:var(--nm-ok-border);background:var(--nm-ok-bg)}
+#${UI_IDS.qolPanel} .kn-slot{width:72px;padding:2px 5px;font-family:inherit;font-size:var(--nm-fs-xs);
+  background:var(--nm-game-input-bg);color:var(--nm-game-text);
+  border:var(--nm-bw) solid var(--nm-game-border);outline:none}
+#${UI_IDS.qolPanel} .kn-slot:focus{border-color:var(--nm-game-input-focus)}
+#${UI_IDS.qolPanel} .kn-clash{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #${UI_IDS.qolPanel} .kn-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #${UI_IDS.qolPanel} .kn-part{padding:4px 10px;font-size:var(--nm-fs-xs);color:var(--nm-game-text-faint);
   border-style:dashed}
 #${UI_IDS.qolPanel} .kn-part.have{color:var(--nm-ok);border-style:solid;border-color:var(--nm-ok-border);
   background:var(--nm-ok-bg)}
 #${UI_IDS.qolPanel} .kn-part.have:hover{background:var(--nm-ok-bg-hover);color:var(--nm-ok-text-hi)}
-#${UI_IDS.qolPanel} .kn-del{align-self:center;padding:5px 12px;font-size:var(--nm-fs-xs)}
+#${UI_IDS.qolPanel} .kn-actions{display:flex;flex-direction:column;gap:6px;align-self:center}
+#${UI_IDS.qolPanel} .kn-use{padding:5px 12px;font-size:var(--nm-fs-xs)}
+#${UI_IDS.qolPanel} .kn-use.go{border-color:var(--nm-ok-border);color:var(--nm-ok-text-hi);background:var(--nm-ok-bg)}
+#${UI_IDS.qolPanel} .kn-use.go:hover{background:var(--nm-ok-bg-hover)}
+#${UI_IDS.qolPanel} .kn-del{padding:5px 12px;font-size:var(--nm-fs-xs)}
 
 /* ---- the rest of the body ---- */
 #${UI_IDS.qolPanel} .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}

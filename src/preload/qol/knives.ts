@@ -1,22 +1,21 @@
 import { ipcRenderer } from 'electron';
-import { IPC, type SwapEntry, type SwapSaveResult } from '../../shared/ipc';
-import { groupSkins, KNIFE_FOLDER, KNIFE_MAX, planKnife, type SwapSkin } from '../../shared/swap-skins';
+import { IPC, type KnifeAdd, type KnifeInfo, type KnivesResult } from '../../shared/ipc';
+import { isKnifeSlot, KNIFE_MAX, sortKnifeDrop, type KnifePart } from '../../shared/swap-skins';
 import { showToast } from '../toast';
 import type { TabContext } from './context';
 import { pendingStrip } from './row';
 
 /**
- * The Knives tab: knife skins through the resource swapper, and nothing else.
+ * The Knives tab: a library of knife skins.
  *
- * Drop a knife's model, texture and icon, together or one at a time, and
- * each is renamed and filed where the game asks for it (see `planKnife`).
- * Below, one card per knife, with a button for each of its three parts:
- * green when it is there, click to replace it, and a dashed one to add a
- * part it is missing.
+ * Every drop on the big box is a new knife, saved on its own, so adding one
+ * never loses another. A knife is "in use" when its files are in the swap
+ * folder on its knife number (the in-game knife it replaces); only one can
+ * be on a number at a time, so using one puts the other away, still listed
+ * here with a Use button.
  *
- * It used to be every texture and any game file. Map textures and the rest
- * are still swapped if they are in the folder; this tab just does not show
- * them, which is what Open folder is for.
+ * Each card takes a drop too, which replaces that knife's parts, and has a
+ * button per part, its name and its knife number to edit in place.
  *
  * The game has its models by the time the menu is up, so anything changed
  * here lands on the next reload, and the strip at the bottom says so.
@@ -24,45 +23,40 @@ import { pendingStrip } from './row';
 
 /** Something has changed that only a page load can apply. */
 let pending = false;
-/** The knife number for files that do not carry one. Kept across redraws. */
-let slot = 0;
 
-type Part = 'model' | 'texture' | 'icon';
-
-const PARTS: readonly { readonly part: Part; readonly label: string; readonly accept: string }[] = [
+const PARTS: readonly { readonly part: KnifePart; readonly label: string; readonly accept: string }[] = [
   { part: 'model', label: 'Model', accept: '.obj' },
   { part: 'texture', label: 'Texture', accept: 'image/png,image/jpeg,image/webp' },
   { part: 'icon', label: 'Icon', accept: 'image/png,image/jpeg,image/webp' },
 ];
+
+const ACCEPT = '.obj,image/png,image/jpeg,image/webp';
 
 export function renderKnives(body: HTMLElement, ctx: TabContext): void {
   void fill(body, ctx);
 }
 
 async function fill(body: HTMLElement, ctx: TabContext): Promise<void> {
-  let files: readonly SwapEntry[];
+  let knives: readonly KnifeInfo[];
   try {
-    files = (await ipcRenderer.invoke(IPC.swapperList)) as SwapEntry[];
+    knives = (await ipcRenderer.invoke(IPC.knivesList)) as KnifeInfo[];
   } catch {
-    files = [];
+    knives = [];
   }
   if (!ctx.live()) return;
 
-  const { skins } = groupSkins(files);
-  const knives = skins.filter((skin) => skin.folder === KNIFE_FOLDER);
-  const others = files.length - knives.reduce((n, knife) => n + knife.paths.length, 0);
-  const byPath = new Map(files.map((file) => [file.path, file]));
-
   body.replaceChildren();
   if (!ctx.deps.getFeatures().resourceSwapper) body.append(swapperOff(ctx));
-  body.append(dropZone(ctx), numberRow());
+  body.append(dropZone(knives, ctx));
 
   const head = el('div', 'kn-head');
   const title = el('div', 'sect');
-  title.textContent = knives.length === 0 ? 'Your knives' : `Your knives · ${knives.length}`;
+  const using = knives.filter((k) => k.active).length;
+  title.textContent =
+    knives.length === 0 ? 'Your knives' : `Your knives · ${knives.length} saved, ${using} in use`;
   const folder = document.createElement('button');
   folder.className = 'kn-folder';
-  folder.textContent = 'Open folder';
+  folder.textContent = 'Open swap folder';
   folder.addEventListener('click', () => {
     void ipcRenderer.invoke(IPC.openFolder, 'swap');
   });
@@ -70,17 +64,15 @@ async function fill(body: HTMLElement, ctx: TabContext): Promise<void> {
   body.append(head);
 
   if (knives.length === 0) {
-    body.append(blank('No knife skins yet. Drop one in the box above.'));
+    body.append(blank('No knives yet. Drop one in the box above.'));
   } else {
+    const help = el('div', 'note kn-help');
+    help.textContent =
+      'Knife # is the in-game knife a skin goes on: equip that knife to see it. One skin per knife # at a time; using another puts the first away, and it stays here.';
+    body.append(help);
     const grid = el('div', 'kn-cards');
-    for (const knife of knives) grid.append(knifeCard(knife, byPath, ctx));
+    for (const knife of knives) grid.append(knifeCard(knife, knives, ctx));
     body.append(grid);
-  }
-
-  if (others > 0) {
-    const more = el('div', 'note');
-    more.textContent = `${others} other swapped file${others === 1 ? '' : 's'} in your folder still appl${others === 1 ? 'ies' : 'y'}. This tab only shows knives.`;
-    body.append(more);
   }
 
   if (pending) {
@@ -111,161 +103,153 @@ function swapperOff(ctx: TabContext): HTMLElement {
   return strip;
 }
 
-function dropZone(ctx: TabContext): HTMLElement {
+function dropZone(knives: readonly KnifeInfo[], ctx: TabContext): HTMLElement {
   const zone = el('div', 'drop kn-drop');
 
   const glyph = el('span', 'material-icons kn-drop-ico');
-  glyph.textContent = 'upload_file';
+  glyph.textContent = 'add_circle_outline';
   const big = el('span', 'big');
-  big.textContent = 'Drop a knife skin';
+  big.textContent = 'Add a knife';
   const small = el('span', 'small');
-  small.textContent = 'its .obj model, texture and icon, all at once or one at a time · or click to browse';
+  small.textContent =
+    'drop its .obj model, texture and icon together, or click to browse · each drop is saved as a new knife';
 
-  const picker = document.createElement('input');
-  picker.type = 'file';
-  picker.multiple = true;
-  picker.accept = '.obj,image/png,image/jpeg,image/webp';
-  picker.hidden = true;
-  picker.addEventListener('change', () => {
-    // Copy before clearing: `files` is live and `value = ''` empties it.
-    const chosen = [...(picker.files ?? [])];
-    picker.value = '';
-    if (chosen.length > 0) dropped(chosen, ctx);
-  });
-
+  const picker = filePicker(ACCEPT, true, (files) => void addKnife(files, knives, ctx));
   zone.append(glyph, big, small, picker);
   zone.addEventListener('click', () => picker.click());
-
-  const over = (event: DragEvent): void => {
-    if (!event.dataTransfer?.types.includes('Files')) return;
-    // Refusing the drag hands the file to Chromium, which navigates to it.
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    zone.classList.add('over');
-  };
-  zone.addEventListener('dragenter', over);
-  zone.addEventListener('dragover', over);
-  zone.addEventListener('dragleave', (event) => {
-    const to = event.relatedTarget;
-    if (to instanceof Node && zone.contains(to)) return;
-    zone.classList.remove('over');
-  });
-  zone.addEventListener('drop', (event) => {
-    event.preventDefault();
-    zone.classList.remove('over');
-    const chosen = [...(event.dataTransfer?.files ?? [])];
-    if (chosen.length > 0) dropped(chosen, ctx);
-  });
-
+  dropTarget(zone, (files) => void addKnife(files, knives, ctx));
   return zone;
 }
 
-/** The number for files named without one. */
-function numberRow(): HTMLElement {
-  const row = el('div', 'ctl kn-num');
-  const label = el('span', 'lbl');
-  label.textContent = 'Knife number';
-  const input = document.createElement('input');
-  input.type = 'number';
-  input.className = 'line';
-  input.min = '0';
-  input.max = String(KNIFE_MAX);
-  input.step = '1';
-  input.value = String(slot);
-  for (const type of ['keydown', 'keyup', 'keypress'] as const) {
-    // Krunker listens on the window for its binds.
-    input.addEventListener(type, (event) => event.stopPropagation());
-  }
-  input.addEventListener('input', () => {
-    const n = Number.parseInt(input.value, 10);
-    slot = Number.isInteger(n) && n >= 0 && n <= KNIFE_MAX ? n : 0;
-  });
-  const help = el('span', 'kn-num-help');
-  help.textContent = 'Used when the files have no number in their name, like melee_0.obj does.';
-  row.append(label, input, help);
-  return row;
+/**
+ * The knife number for a new knife: the one in its file names, else the
+ * number of the knife used most recently, which is the one someone trying
+ * out skins is wearing, else 0.
+ */
+function defaultSlot(fromFiles: number | null, knives: readonly KnifeInfo[]): number {
+  if (fromFiles !== null) return fromFiles;
+  const latest = knives.filter((k) => k.active).sort((a, b) => b.added - a.added)[0];
+  return latest?.slot ?? 0;
 }
 
-function dropped(files: readonly File[], ctx: TabContext): void {
-  const plan = planKnife(
-    files.map((file) => file.name),
-    slot,
-  );
-  if (!plan.ok) {
-    showToast(plan.problem, 3600);
+async function addKnife(files: readonly File[], knives: readonly KnifeInfo[], ctx: TabContext): Promise<void> {
+  const drop = sortKnifeDrop(files.map((f) => f.name));
+  if (!drop.ok) {
+    showToast(drop.problem, 3600);
     return;
   }
-  void upload(
-    files.map((file, i) => ({ file, as: plan.targets[i]?.path ?? file.name })),
-    `Knife ${plan.slot}`,
-    ctx,
-  );
+  const parts: { -readonly [K in KnifePart]?: Uint8Array } = {};
+  for (const { index, part } of drop.parts) {
+    const file = files[index];
+    if (!file) continue;
+    const data = await read(file);
+    if (!data) return;
+    parts[part] = data;
+  }
+  const input: KnifeAdd = { name: drop.name, slot: defaultSlot(drop.slot, knives), parts };
+  await send(IPC.knivesAdd, [input], ctx);
 }
 
-// ── what is installed ────────────────────────────────────────────────────
+// ── a knife ──────────────────────────────────────────────────────────────
 
-function knifeCard(
-  knife: SwapSkin,
-  byPath: ReadonlyMap<string, SwapEntry>,
-  ctx: TabContext,
-): HTMLElement {
-  const card = el('div', 'kn-card');
-  const label = `Knife ${knife.index}`;
+function knifeCard(knife: KnifeInfo, knives: readonly KnifeInfo[], ctx: TabContext): HTMLElement {
+  const card = el('div', knife.active ? 'kn-card on' : 'kn-card');
+  card.title = 'Drop files here to replace this knife’s parts';
+  dropTarget(card, (files) => void replaceParts(knife, files, ctx));
 
-  const preview =
-    (knife.icon !== undefined ? byPath.get(knife.icon)?.preview : undefined) ??
-    (knife.texture !== undefined ? byPath.get(knife.texture)?.preview : undefined) ??
-    '';
-  card.append(thumb(preview));
+  card.append(thumb(knife.preview ?? ''));
 
   const text = el('div', 'kn-card-txt');
-  const name = el('div', 'kn-card-nm');
-  name.textContent = label;
-  const parts = el('div', 'kn-parts');
-  for (const { part, label: partLabel, accept } of PARTS) {
-    const have = knife[part];
-    parts.append(partButton(part, partLabel, accept, have, knife.index, ctx));
-  }
-  text.append(name, parts);
 
-  card.append(text, removeButton(knife.paths, label, ctx));
+  const name = document.createElement('input');
+  name.className = 'line kn-card-nm';
+  name.value = knife.name;
+  name.maxLength = 40;
+  name.spellcheck = false;
+  name.title = 'Click to rename';
+  quiet(name);
+  name.addEventListener('change', () => {
+    const value = name.value.trim();
+    if (value === '' || value === knife.name) {
+      name.value = knife.name;
+      return;
+    }
+    void send(IPC.knivesUpdate, [knife.id, { name: value }], ctx, false);
+  });
+
+  const meta = el('div', 'kn-meta');
+  const badge = el('span', knife.active ? 'kn-badge on' : 'kn-badge');
+  badge.textContent = knife.active ? 'In use' : 'Saved';
+  const on = el('span', 'kn-on');
+  on.textContent = 'on knife #';
+  const slot = document.createElement('input');
+  slot.type = 'number';
+  slot.className = 'line kn-slot';
+  slot.min = '0';
+  slot.max = String(KNIFE_MAX);
+  slot.step = '1';
+  slot.value = String(knife.slot);
+  slot.title = 'The in-game knife this skin replaces';
+  quiet(slot);
+  slot.addEventListener('change', () => {
+    const n = Number.parseInt(slot.value, 10);
+    if (!isKnifeSlot(n)) {
+      slot.value = String(knife.slot);
+      showToast('That is not a knife number');
+      return;
+    }
+    if (n === knife.slot) return;
+    void send(IPC.knivesUpdate, [knife.id, { slot: n }], ctx, knife.active);
+  });
+  meta.append(badge, on, slot);
+
+  const clash = knife.active
+    ? undefined
+    : knives.find((k) => k.active && k.id !== knife.id && k.slot === knife.slot);
+  if (clash) {
+    const note = el('span', 'kn-clash');
+    note.textContent = `· "${clash.name}" is on it`;
+    meta.append(note);
+  }
+
+  const parts = el('div', 'kn-parts');
+  for (const { part, label, accept } of PARTS) parts.append(partButton(knife, part, label, accept, ctx));
+
+  text.append(name, meta, parts);
+
+  const actions = el('div', 'kn-actions');
+  const toggle = document.createElement('button');
+  toggle.className = knife.active ? 'kn-use' : 'kn-use go';
+  toggle.textContent = knife.active ? 'Put away' : 'Use';
+  toggle.title = knife.active
+    ? 'Back to the game’s own knife. The skin stays here.'
+    : clash
+      ? `Use this in place of "${clash.name}"`
+      : `Use this on knife #${knife.slot}`;
+  toggle.addEventListener('click', () => {
+    void send(knife.active ? IPC.knivesStop : IPC.knivesUse, [knife.id], ctx);
+  });
+  actions.append(toggle, removeButton(knife, ctx));
+
+  card.append(text, actions);
   return card;
 }
 
 /** One part of a knife: there (click to replace it) or missing (click to add it). */
-function partButton(
-  part: Part,
-  label: string,
-  accept: string,
-  have: string | undefined,
-  index: number,
-  ctx: TabContext,
-): HTMLElement {
+function partButton(knife: KnifeInfo, part: KnifePart, label: string, accept: string, ctx: TabContext): HTMLElement {
+  const have = knife[part];
   const button = document.createElement('button');
-  button.className = have !== undefined ? 'kn-part have' : 'kn-part';
-  button.textContent = have !== undefined ? `✓ ${label}` : `+ ${label}`;
-  button.title = have !== undefined ? `${have} · click to replace` : `No ${label.toLowerCase()} · click to add one`;
+  button.className = have ? 'kn-part have' : 'kn-part';
+  button.textContent = have ? `✓ ${label}` : `+ ${label}`;
+  button.title = have ? `Click to replace the ${label.toLowerCase()}` : `No ${label.toLowerCase()} · click to add one`;
 
-  const picker = document.createElement('input');
-  picker.type = 'file';
-  picker.accept = accept;
-  picker.hidden = true;
-  picker.addEventListener('change', () => {
-    const file = picker.files?.[0];
-    picker.value = '';
+  const picker = filePicker(accept, false, ([file]) => {
     if (!file) return;
-    // Named for the part the button is, whatever the file is called.
-    const path =
-      part === 'model'
-        ? `models/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${index}.obj`
-        : part === 'icon'
-          ? `textures/${KNIFE_FOLDER}/icon_${index}.png`
-          : `textures/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${index}.png`;
     if (part === 'model' && !file.name.toLowerCase().endsWith('.obj')) {
       showToast("Krunker's knives are .obj models");
       return;
     }
-    void upload([{ file, as: path }], `Knife ${index}`, ctx);
+    void setPart(knife, part, file, ctx);
   });
   button.addEventListener('click', () => picker.click());
 
@@ -274,12 +258,32 @@ function partButton(
   return wrap;
 }
 
-/** Two clicks, because this one takes the files with it. */
-function removeButton(paths: readonly string[], label: string, ctx: TabContext): HTMLElement {
+/** Files dropped on a card: each goes in as the part it looks like. */
+async function replaceParts(knife: KnifeInfo, files: readonly File[], ctx: TabContext): Promise<void> {
+  const drop = sortKnifeDrop(files.map((f) => f.name));
+  if (!drop.ok) {
+    showToast(drop.problem, 3600);
+    return;
+  }
+  for (const { index, part } of drop.parts) {
+    const file = files[index];
+    if (file) await setPart(knife, part, file, ctx, false);
+  }
+  ctx.refresh();
+}
+
+async function setPart(knife: KnifeInfo, part: KnifePart, file: File, ctx: TabContext, redraw = true): Promise<void> {
+  const data = await read(file);
+  if (!data) return;
+  await send(IPC.knivesPart, [knife.id, part, data], ctx, knife.active, redraw);
+}
+
+/** Two clicks, because this one deletes the files. */
+function removeButton(knife: KnifeInfo, ctx: TabContext): HTMLElement {
   const remove = document.createElement('button');
   remove.className = 'del kn-del';
-  remove.textContent = 'Remove';
-  remove.title = `Remove ${label}`;
+  remove.textContent = 'Delete';
+  remove.title = `Delete "${knife.name}" from your library`;
   let armed = false;
   remove.addEventListener('click', () => {
     if (!armed) {
@@ -288,56 +292,98 @@ function removeButton(paths: readonly string[], label: string, ctx: TabContext):
       remove.classList.add('armed');
       return;
     }
-    void Promise.all(paths.map((p) => ipcRenderer.invoke(IPC.swapperRemove, p)))
-      .then(() => {
-        showToast(`Removed ${label}`);
-        pending = true;
-        ctx.refresh();
-      })
-      .catch(() => showToast(`Could not remove ${label}`));
+    void send(IPC.knivesRemove, [knife.id], ctx, knife.active);
   });
   return remove;
 }
 
-// ── writing ──────────────────────────────────────────────────────────────
+// ── talking to main ──────────────────────────────────────────────────────
 
 /**
- * Send the bytes to main, which checks the path and writes the file.
+ * Ask main to make a change, say how it went, and redraw.
  *
- * The page reads and main writes: a sandboxed page has no business touching
- * the filesystem.
+ * `reload` is whether a success changes what the game loads, which is what
+ * the reload strip is for.
  */
-async function upload(
-  items: readonly { readonly file: File; readonly as: string }[],
-  what: string,
+async function send(
+  channel: string,
+  args: readonly unknown[],
   ctx: TabContext,
+  reload = true,
+  redraw = true,
 ): Promise<void> {
-  let saved = 0;
-  for (const { file, as } of items) {
-    let data: Uint8Array;
-    try {
-      data = new Uint8Array(await file.arrayBuffer());
-    } catch {
-      showToast(`Could not read "${file.name}"`);
-      continue;
-    }
-    try {
-      const result = (await ipcRenderer.invoke(IPC.swapperAdd, as, data)) as SwapSaveResult;
-      if (result.ok) saved++;
-      else showToast(result.problem, 3400);
-    } catch {
-      showToast(`Could not save "${file.name}"`);
-    }
+  try {
+    const result = (await ipcRenderer.invoke(channel, ...args)) as KnivesResult;
+    if (result.ok && reload) pending = true;
+    if (result.message !== '') showToast(result.message, result.ok ? 2600 : 3600);
+  } catch {
+    showToast('Could not save that');
   }
+  if (redraw) ctx.refresh();
+}
 
-  if (saved > 0) {
-    pending = true;
-    showToast(`${what}: ${saved === 1 ? '1 file' : `${saved} files`} saved. Reload to see it.`);
+/** The page reads and main writes: a sandboxed page has no business touching the filesystem. */
+async function read(file: File): Promise<Uint8Array | null> {
+  try {
+    return new Uint8Array(await file.arrayBuffer());
+  } catch {
+    showToast(`Could not read "${file.name}"`);
+    return null;
   }
-  ctx.refresh();
 }
 
 // ── bits ─────────────────────────────────────────────────────────────────
+
+function filePicker(accept: string, multiple: boolean, onPick: (files: File[]) => void): HTMLInputElement {
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.multiple = multiple;
+  picker.accept = accept;
+  picker.hidden = true;
+  picker.addEventListener('click', (event) => event.stopPropagation());
+  picker.addEventListener('change', () => {
+    // Copy before clearing: `files` is live and `value = ''` empties it.
+    const chosen = [...(picker.files ?? [])];
+    picker.value = '';
+    if (chosen.length > 0) onPick(chosen);
+  });
+  return picker;
+}
+
+function dropTarget(node: HTMLElement, onDrop: (files: File[]) => void): void {
+  const over = (event: DragEvent): void => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    // Refusing the drag hands the file to Chromium, which navigates to it.
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'copy';
+    node.classList.add('over');
+  };
+  node.addEventListener('dragenter', over);
+  node.addEventListener('dragover', over);
+  node.addEventListener('dragleave', (event) => {
+    const to = event.relatedTarget;
+    if (to instanceof Node && node.contains(to)) return;
+    node.classList.remove('over');
+  });
+  node.addEventListener('drop', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    node.classList.remove('over');
+    const chosen = [...(event.dataTransfer?.files ?? [])];
+    if (chosen.length > 0) onDrop(chosen);
+  });
+}
+
+/** Krunker listens on the window for its binds; typing a name is not a bind. */
+function quiet(input: HTMLInputElement): void {
+  for (const type of ['keydown', 'keyup', 'keypress'] as const) {
+    input.addEventListener(type, (event) => {
+      event.stopPropagation();
+      if (type === 'keydown' && event.key === 'Enter') input.blur();
+    });
+  }
+}
 
 function el(tag: string, className: string): HTMLElement {
   const node = document.createElement(tag);

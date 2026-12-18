@@ -170,72 +170,107 @@ export const KNIFE_FOLDER = 'melee';
 /** Highest knife number the tab takes. Krunker's skin ids are well under this. */
 export const KNIFE_MAX = 99_999;
 
-export type KnifePlan =
+/** The three files a knife skin is made of. */
+export type KnifePart = 'model' | 'texture' | 'icon';
+export const KNIFE_PARTS: readonly KnifePart[] = ['model', 'texture', 'icon'];
+
+/** Where the game asks for each part of knife `slot`. */
+export function knifeSwapPath(part: KnifePart, slot: number): string {
+  switch (part) {
+    case 'model':
+      return `models/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${slot}.obj`;
+    case 'texture':
+      return `textures/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${slot}.png`;
+    case 'icon':
+      return `textures/${KNIFE_FOLDER}/icon_${slot}.png`;
+  }
+}
+
+export function isKnifeSlot(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= KNIFE_MAX;
+}
+
+export type KnifeDrop =
   | {
       readonly ok: true;
-      readonly slot: number;
-      readonly targets: readonly { readonly name: string; readonly path: string }[];
+      /** Which file is which part, by index into the names given. */
+      readonly parts: readonly { readonly index: number; readonly part: KnifePart }[];
+      /** The knife number the files carry, like the 12 in melee_12.obj, if any. */
+      readonly slot: number | null;
+      /** A name to show for it, from the files. */
+      readonly name: string;
     }
   | { readonly ok: false; readonly problem: string };
 
 /**
- * Where each file of a dropped knife skin goes.
+ * Sort a dropped knife's files into model, texture and icon.
  *
- * Up to three files: the model (.obj), the texture painted on it, and the
- * icon shown in the loadout. Any of them alone is fine, so a texture can be
- * redone without the model. An image is the icon when its name says
- * `icon` or `preview`, else it is the texture.
+ * Up to three files, any of them alone being fine. An image is the icon when
+ * its name says `icon` or `preview`, else it is the texture; with two images
+ * and neither saying so, the smaller-named one cannot be told apart, so that
+ * is refused rather than guessed.
  *
- * The game asks for `melee_<n>.obj`, `melee_<n>.png` and `icon_<n>.png`
- * whatever the files were called, so they are renamed to that. The number is
- * read off the files when they carry one, like a downloaded `melee_12.obj`,
- * and is `slot` when they do not. Images keep a .png path because that is
- * the one the game asks for: Chromium reads the picture by its bytes, not
- * its name, so a JPEG still loads.
+ * Nothing here decides where the files go: the library keeps every knife you
+ * drop as its own entry, and which in-game knife it replaces is a setting on
+ * that entry, not something a file name can overwrite.
  */
-export function planKnife(names: readonly string[], slot = 0): KnifePlan {
+export function sortKnifeDrop(names: readonly string[]): KnifeDrop {
   if (names.length === 0) return { ok: false, problem: 'No files' };
 
-  let found: number | null = null;
   const parsed = names.map((name) => ({ name, ...split(name) }));
+  let slot: number | null = null;
   for (const part of parsed) {
     const match = /_(\d+)$/.exec(part.stem);
     if (!match) continue;
     const n = Number(match[1]);
-    if (found !== null && found !== n) {
+    if (slot !== null && slot !== n) {
       return { ok: false, problem: 'Those files are for different knives. Drop one knife at a time.' };
     }
-    found = n;
+    slot = n;
   }
-  const number = found ?? slot;
-  if (!Number.isInteger(number) || number < 0 || number > KNIFE_MAX) {
-    return { ok: false, problem: 'That is not a knife number' };
+  if (slot !== null && !isKnifeSlot(slot)) slot = null;
+
+  const parts: { index: number; part: KnifePart }[] = [];
+  const taken = new Set<KnifePart>();
+  for (const [index, file] of parsed.entries()) {
+    let part: KnifePart;
+    if (file.ext === 'obj') {
+      part = 'model';
+    } else if ((IMAGE_EXTENSIONS as readonly string[]).includes(file.ext)) {
+      part = /icon|preview/.test(file.stem) ? 'icon' : 'texture';
+    } else if ((MODEL_EXTENSIONS as readonly string[]).includes(file.ext)) {
+      return { ok: false, problem: `"${file.name}": Krunker's knives are .obj models` };
+    } else {
+      return { ok: false, problem: `"${file.name}" is not a knife model or picture` };
+    }
+    if (taken.has(part)) {
+      return {
+        ok: false,
+        problem:
+          part === 'texture'
+            ? 'Two textures in one drop. Put "icon" in the name of the loadout picture.'
+            : `Two ${part}s in one drop. A knife has one model, one texture and one icon.`,
+      };
+    }
+    taken.add(part);
+    parts.push({ index, part });
   }
 
-  const targets: { name: string; path: string }[] = [];
-  const taken = new Set<string>();
-  for (const part of parsed) {
-    let path: string;
-    let kind: string;
-    if (part.ext === 'obj') {
-      kind = 'model';
-      path = `models/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${number}.obj`;
-    } else if ((IMAGE_EXTENSIONS as readonly string[]).includes(part.ext)) {
-      const icon = /icon|preview/.test(part.stem);
-      kind = icon ? 'icon' : 'texture';
-      path = icon
-        ? `textures/${KNIFE_FOLDER}/icon_${number}.png`
-        : `textures/${KNIFE_FOLDER}/${KNIFE_FOLDER}_${number}.png`;
-    } else if ((MODEL_EXTENSIONS as readonly string[]).includes(part.ext)) {
-      return { ok: false, problem: `"${part.name}": Krunker's knives are .obj models` };
-    } else {
-      return { ok: false, problem: `"${part.name}" is not a knife model or picture` };
-    }
-    if (taken.has(kind)) {
-      return { ok: false, problem: `Two ${kind}s in one drop. A knife has one model, one texture and one icon.` };
-    }
-    taken.add(kind);
-    targets.push({ name: part.name, path });
-  }
-  return { ok: true, slot: number, targets };
+  return { ok: true, parts, slot, name: knifeName(parsed, slot) };
+}
+
+/** "Dragon Karambit" from dragon_karambit.obj; "Knife 12" from melee_12.obj. */
+function knifeName(parsed: readonly { stem: string; ext: string }[], slot: number | null): string {
+  const pick =
+    parsed.find((p) => p.ext === 'obj') ??
+    parsed.find((p) => !/icon|preview/.test(p.stem)) ??
+    parsed[0];
+  const words = (pick?.stem ?? '')
+    .replace(/_\d+$/, '')
+    .replace(/[_\-.]+/g, ' ')
+    .replace(/\b(melee|texture|tex|model|icon|preview|diffuse)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (words === '') return slot === null ? 'Knife' : `Knife ${slot}`;
+  return words.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 40);
 }

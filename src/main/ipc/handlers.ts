@@ -8,6 +8,7 @@ import { CONFIG_SECTIONS, type AppConfig } from '../../shared/config';
 import {
   IPC,
   type Capabilities,
+  type KnivesResult,
   type OpenableFolder,
   type ScanResult,
   type SwapSaveResult,
@@ -48,6 +49,16 @@ import {
   saveSwapFile,
   type SwapSaveProblem,
 } from '../swapper/files';
+import {
+  addKnife,
+  listKnives,
+  removeKnife,
+  setKnifePart,
+  stopKnife,
+  updateKnife,
+  useKnife,
+  type KnifeOpResult,
+} from '../swapper/knives';
 import type { ConfigStore } from '../config/store';
 import { hotkeyLock } from '../hotkey-lock';
 import { killPackDirs, type AppPaths } from '../paths';
@@ -340,6 +351,43 @@ export function registerHandlers(deps: HandlerDeps): IpcRegistry {
     if (typeof name === 'string' && removeSwapFile(paths.swap, name)) deps.rescanSwap();
     return listSwapFiles(paths.swap);
   });
+
+  // The knife library. Every change can touch the swap folder, so each one
+  // rescans, and each answers with the whole library so the tab redraws
+  // from what is on disk rather than what it thinks happened.
+  const knives = (result: KnifeOpResult): KnivesResult => {
+    deps.rescanSwap();
+    return {
+      ok: result.ok,
+      message: result.ok ? result.note : result.problem,
+      knives: listKnives(paths.knives, paths.swap),
+    };
+  };
+  const knifeArgs = (value: unknown): { name: unknown; slot: unknown; parts: unknown } =>
+    typeof value === 'object' && value !== null
+      ? (value as { name: unknown; slot: unknown; parts: unknown })
+      : { name: undefined, slot: undefined, parts: undefined };
+
+  registry.handle(IPC.knivesList, () => listKnives(paths.knives, paths.swap));
+  registry.handle(IPC.knivesAdd, (_e, input: unknown) =>
+    knives(addKnife(paths.knives, paths.swap, knifeArgs(input))),
+  );
+  registry.handle(IPC.knivesPart, (_e, id: unknown, part: unknown, data: unknown) =>
+    knives(setKnifePart(paths.knives, paths.swap, id, part, data)),
+  );
+  registry.handle(IPC.knivesUpdate, (_e, id: unknown, change: unknown) =>
+    knives(
+      updateKnife(
+        paths.knives,
+        paths.swap,
+        id,
+        typeof change === 'object' && change !== null ? (change as { name?: unknown; slot?: unknown }) : {},
+      ),
+    ),
+  );
+  registry.handle(IPC.knivesUse, (_e, id: unknown) => knives(useKnife(paths.knives, paths.swap, id)));
+  registry.handle(IPC.knivesStop, (_e, id: unknown) => knives(stopKnife(paths.knives, paths.swap, id)));
+  registry.handle(IPC.knivesRemove, (_e, id: unknown) => knives(removeKnife(paths.knives, paths.swap, id)));
 
   registry.handle(IPC.matchmakerScan, async (): Promise<ScanResult> => {
     // Pings run alongside the list rather than after. They're cached for a
